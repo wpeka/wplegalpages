@@ -2506,6 +2506,9 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 	 * @return void
 	 */
 	public function wplp_admin_review_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
 		$wplp_review_option_exists = get_option( 'wplp_review_pending' );
 		switch ( $wplp_review_option_exists ) {
 			case '0':
@@ -2560,7 +2563,7 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 
 	public function wplp_review_already_done() {
 		$dnd = '';
-		if ( isset( $_POST['wplp_review_nonce'] ) && check_admin_referer( 'wplp_review', 'wplp_review_nonce' ) ) {
+		if ( isset( $_POST['wplp_review_nonce'] ) && check_admin_referer( 'wplp_review', 'wplp_review_nonce' ) && current_user_can( 'manage_options' ) ) {
 			if ( isset( $_GET['already_done'] ) && ! empty( $_GET['already_done'] ) ) {
 				$dnd = sanitize_text_field( wp_unslash( $_GET['already_done'] ) );
 			}
