@@ -2852,8 +2852,16 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 		 * @since 3.0.0
 		 */
 		public function wplegalpages_pro_save_meta_box( $post_id ) {
-			if ( isset( $_POST['wplegal_custom_metadata'] ) ) {
-				check_admin_referer( 'wplegal_save_custom_metabox', 'wplegal_custom_metadata' );
+			// Only save when the meta box form was submitted, never on autosaves, revisions or other save paths.
+			if ( ! isset( $_POST['wplegal_custom_metadata'] ) ) {
+				return;
+			}
+			if ( ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || wp_is_post_revision( $post_id ) ) {
+				return;
+			}
+			check_admin_referer( 'wplegal_save_custom_metabox', 'wplegal_custom_metadata' );
+			if ( ! current_user_can( 'edit_post', $post_id ) ) {
+				return;
 			}
 			$legal_content = isset( $_POST['legal_content'] ) ? wp_kses_post( wp_unslash( $_POST['legal_content'] ) ) : '';
 			$legal_check   = isset( $_POST['legal_check'] ) ? sanitize_text_field( wp_unslash( $_POST['legal_check'] ) ) : '';
