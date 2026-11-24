@@ -4028,6 +4028,7 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 		 * Set option for do not show again settings warning on create legal page submenu.
 		 */
 		public function wplegalpages_disable_settings_warning() {
+			check_ajax_referer( 'wplegalpages_disable_settings_warning', 'nonce' );
 			if ( ! current_user_can( 'manage_options' ) ) {
 				wp_die( -1 );
 			}
