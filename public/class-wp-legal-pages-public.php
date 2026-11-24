@@ -87,8 +87,8 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 					add_action( 'the_content', array( $this, 'wplegalpages_pro_restrict_content' ) );
 					add_action( 'template_redirect', array( $this, 'wplegalpages_pro_verify' ) );
 					if ( $this->wplegalpages_pro_confirmation_required() ) {
-						add_action( 'register_form', 'wplegalpages_pro_register_form' );
-						add_action( 'register_post', 'wplegalpages_pro_register_check', 10, 3 );
+						add_action( 'register_form', array( $this, 'wplegalpages_pro_register_form' ) );
+						add_action( 'register_post', array( $this, 'wplegalpages_pro_register_check' ), 10, 3 );
 					}
 				}
 				// create popup feature.
@@ -345,12 +345,48 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 						/* translators: 1: minimum age */
 								esc_attr__( 'I am at least %1$s years old', 'wplegalpages' ),
 						$this->wplegalpages_pro_get_minimum_age()
-					)
+					),
+					$this->wplegalpages_pro_get_minimum_age()
 				)
 			);
 
 			$text .= '</label></p><br />';
-			echo esc_attr( $text );
+			echo wp_kses(
+				$text,
+				array(
+					'p'     => array( 'class' => array() ),
+					'label' => array( 'for' => array() ),
+					'input' => array(
+						'type'  => array(),
+						'name'  => array(),
+						'id'    => array(),
+						'value' => array(),
+					),
+					'br'    => array(),
+				)
+			);
+		}
+
+		/**
+		 * Rejects registrations that did not confirm the minimum age.
+		 *
+		 * @param string   $sanitized_user_login User login.
+		 * @param string   $user_email           User email.
+		 * @param WP_Error $errors               Registration errors.
+		 */
+		public function wplegalpages_pro_register_check( $sanitized_user_login, $user_email, $errors ) {
+			if ( empty( $_POST['_lp_confirm_age'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Core registration form has no nonce.
+				$errors->add(
+					'lp_confirm_age',
+					esc_html(
+						sprintf(
+							/* translators: 1: minimum age */
+							__( 'You must confirm that you are at least %1$s years old.', 'wplegalpages' ),
+							$this->wplegalpages_pro_get_minimum_age()
+						)
+					)
+				);
+			}
 		}
 		/**
 		 * Gets Legal Pages input types.
