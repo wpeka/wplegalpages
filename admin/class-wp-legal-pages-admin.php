@@ -7469,7 +7469,9 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 			return;
 		}
 		// Dismiss Notice via URL
-		if (isset($_GET['wplp_template_dismiss_notice'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( isset( $_GET['wplp_template_dismiss_notice'], $_GET['_wplp_nonce'] )
+			&& current_user_can( 'manage_options' )
+			&& wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wplp_nonce'] ) ), 'wplp_template_dismiss_notice' ) ) {
 			update_option('wplp_template_notice_dismissed', true);
 			return;
 		}
@@ -7483,7 +7485,7 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 					<?php esc_html_e('We\'ve recently updated our DMCA, Professional Privacy Policy, COPPA, General Disclaimer, Earnings Disclaimer, Terms and Conditions Pro, and Cookies Policy templates. These updates include additional clauses related to AI-generated media usage to help you stay compliant with evolving standards. Kindly update your policies to stay compliant.', 'wplegalpages'); ?>
 				</p>
 			</div>
-				<a href="<?php echo esc_url(add_query_arg('wplp_template_dismiss_notice', '1')); ?>" class="button"><?php esc_html_e('Dismiss','wplegalpages'); ?></a>
+				<a href="<?php echo esc_url( wp_nonce_url( add_query_arg( 'wplp_template_dismiss_notice', '1' ), 'wplp_template_dismiss_notice', '_wplp_nonce' ) ); ?>" class="button"><?php esc_html_e('Dismiss','wplegalpages'); ?></a>
 			</div>
 		</div>
 
