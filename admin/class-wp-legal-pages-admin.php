@@ -2098,7 +2098,7 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 				update_option( '_lp_age_popup_no', $age_verification_object['age_popup_no'] );
 				update_option( 'lp_eu_button_text', $age_verification_object['age_yes_button'] );
 				update_option( 'lp_eu_button_text_no', $age_verification_object['age_no_button'] );
-				update_option( '_lp_redirect_url', $age_verification_object['redirect_url'] );
+				update_option( '_lp_redirect_url', isset( $age_verification_object['redirect_url'] ) ? esc_url_raw( $age_verification_object['redirect_url'], array( 'http', 'https' ) ) : '' );
 				update_option( '_lp_description', $age_verification_object['age_description'] );
 				update_option( '_lp_invalid_description', $age_verification_object['invalid_age_description'] );
 			}
@@ -4195,7 +4195,7 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 				'Input Date of Birth' === $_POST['lp-display-option'] ? update_option( '_lp_display_option', 'date' ) : update_option( '_lp_display_option', 'button' );
 			}
 			if ( isset( $_POST['lp-redirect-url'] ) ) {
-				update_option( '_lp_redirect_url', sanitize_text_field( wp_unslash( $_POST['lp-redirect-url'] ) ) );
+				update_option( '_lp_redirect_url', esc_url_raw( wp_unslash( $_POST['lp-redirect-url'] ), array( 'http', 'https' ) ) );
 			}
 			if ( isset( $_POST['lp-age-popup-no'] ) ) {
 				update_option( '_lp_age_popup_no', sanitize_text_field( wp_unslash( $_POST['lp-age-popup-no'] ) ) );
