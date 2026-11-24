@@ -7254,7 +7254,15 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 
 				if ( isset( $_REQUEST['mode'] ) && 'edit' === $_REQUEST['mode'] && isset( $_REQUEST['lpid'] ) ) {
 
-					$lpid = isset( $_REQUEST['lpid'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['lpid'] ) ) : 0;
+					if ( ! current_user_can( 'manage_options' ) ) {
+						return;
+					}
+					$nonce = isset( $_REQUEST['_wpnonce'] ) ? sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ) : '';
+					if ( ! wp_verify_nonce( $nonce, 'lp-edit-popup' ) ) {
+						wp_die( esc_html__( 'Security check failed. Please try again.', 'wplegalpages' ) );
+					}
+
+					$lpid = absint( $_REQUEST['lpid'] );
 					$row  = $wpdb->get_row( $wpdb->prepare( 'SELECT * from ' . $lp_obj->popuptable . ' where id=%d', $lpid ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 
 					if ( $row ) {
