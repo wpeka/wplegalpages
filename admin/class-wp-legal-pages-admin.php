@@ -6118,37 +6118,34 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 				'success' => false,
 				'data'    => array(),
 			);
-			if ( isset( $_GET['action'] ) ) {
+			$nonce = isset( $_GET['nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nonce'] ) ) : '';
+			if ( isset( $_GET['action'] ) && wp_verify_nonce( $nonce, 'admin-ajax-nonce' ) ) {
 				$step  = isset( $_GET['step'] ) ? sanitize_text_field( wp_unslash( $_GET['step'] ) ) : '';
-				error_log("DODODO in get step settings, STEP - " . $step);
 				if ( isset( $_GET['page'] ) ) {
 					$page = sanitize_text_field( wp_unslash( $_GET['page'] ) );
 					update_option( 'wplegal_last_selected_page', $page );
 				} else {
 					$page = get_option( 'wplegal_last_selected_page', 'privacy_policy' );
 				}
-				$nonce = isset( $_GET['nonce'] ) ? sanitize_text_field( wp_unslash( $_GET['nonce'] ) ) : '';
-				if ( wp_verify_nonce( $nonce, 'admin-ajax-nonce' ) ) {
-					$data = array();
-					switch ( $step ) {
-						case 'getting_started':
-							$data = $this->wplegalpages_get_page_templates();
-							break;
-						case 'page_settings':
-							$data = $this->wplegalpages_get_page_settings( $page );
-							break;
-						case 'page_sections':
-							$data = $this->wplegalpages_get_page_sections( $page );
-							break;
-						case 'page_preview':
-							$data = $this->wplegalpages_get_page_preview( $page );
-							break;
-					}
-					if ( isset( $data ) && ! empty( $data ) ) {
-						$result['success'] = true;
-						$result['data']    = $data;
-						$result['page']    = $page;
-					}
+				$data = array();
+				switch ( $step ) {
+					case 'getting_started':
+						$data = $this->wplegalpages_get_page_templates();
+						break;
+					case 'page_settings':
+						$data = $this->wplegalpages_get_page_settings( $page );
+						break;
+					case 'page_sections':
+						$data = $this->wplegalpages_get_page_sections( $page );
+						break;
+					case 'page_preview':
+						$data = $this->wplegalpages_get_page_preview( $page );
+						break;
+				}
+				if ( isset( $data ) && ! empty( $data ) ) {
+					$result['success'] = true;
+					$result['data']    = $data;
+					$result['page']    = $page;
 				}
 			}
 			return wp_send_json( $result );
