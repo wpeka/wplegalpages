@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 	// fetch the popup details
 	$serialized_object = get_option( 'wplegalpalges_create_popup' );
-	$unserialized_object = unserialize( $serialized_object );
+	$unserialized_object = is_string( $serialized_object ) ? unserialize( $serialized_object, array( 'allowed_classes' => array( 'stdClass' ) ) ) : false; // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.serialize_unserialize
 
 	wp_enqueue_style( 'bootstrap-min' );
 	wp_enqueue_style( 'style' );
