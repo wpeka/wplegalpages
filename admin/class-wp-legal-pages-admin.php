@@ -3253,8 +3253,10 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 				if ( $lp_pages ) {
 					foreach ( $lp_pages as $lp_page ) {
 
-						if ( html_entity_decode( $lp_page->post_title ) !== $lp_page->post_title ) {
-							$lp_page->post_title = html_entity_decode( $lp_page->post_title );
+						$decoded_title = html_entity_decode( $lp_page->post_title );
+						// Only write back plain-text titles; never turn encoded markup into real HTML.
+						if ( $decoded_title !== $lp_page->post_title && wp_strip_all_tags( $decoded_title ) === $decoded_title ) {
+							$lp_page->post_title = $decoded_title;
 							wp_update_post( $lp_page );
 						}
 						$page_array = array(
