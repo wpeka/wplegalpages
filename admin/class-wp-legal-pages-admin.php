@@ -4641,6 +4641,10 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 				return;
 			}
 
+			if ( ! current_user_can( 'manage_options' ) ) {
+				return;
+			}
+
 			// Don't load the interface if doing an ajax call.
 			if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
 				return;
