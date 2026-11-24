@@ -607,9 +607,11 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 				),
 				$atts
 			);
-			$tid            = $atts['tid'];
+			$tid            = absint( $atts['tid'] );
+			$content        = '';
 
-			$res = $wpdb->get_row( $wpdb->prepare( "SELECT ID, post_title, post_content FROM {$wpdb->posts} WHERE ID  = %d AND post_type = %s AND post_status != %s", $tid, 'page', 'trash' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+			// Only render published, non password-protected pages.
+			$res = $wpdb->get_row( $wpdb->prepare( "SELECT ID, post_title, post_content FROM {$wpdb->posts} WHERE ID  = %d AND post_type = %s AND post_status = %s AND post_password = %s", $tid, 'page', 'publish', '' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 			if ( isset( $res->post_content ) ) {
 				$content = $res->post_content;
 			}
@@ -619,7 +621,11 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 			$content    = apply_filters( 'wplegalpages_shortcode_content', $content );
 
 			if ( is_single() || is_page() ) {
-				return html_entity_decode( $content );
+				// Only decode entities for content written by a user allowed to post unfiltered HTML.
+				if ( $tid && author_can( $tid, 'unfiltered_html' ) ) {
+					$content = html_entity_decode( $content );
+				}
+				return $content;
 			}
 		}
 		/**
