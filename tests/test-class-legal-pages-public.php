@@ -160,7 +160,7 @@ class WP_Legal_Pages_Public_Test extends WP_UnitTestCase {
 		);
 		update_option( 'lp_banner_options', $lp_banner_options );
 		$banner_cookie_options = array(
-			array(
+			self::$lp_ids[0] => array(
 				'cookie_name' => 'wplegalpages-update-notice-' . self::$lp_ids[0],
 				'cookie_end'  => time() + 2000,
 			),

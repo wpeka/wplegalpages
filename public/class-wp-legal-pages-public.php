@@ -816,12 +816,34 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 			}
 			if ( '1' === $lp_banner_options['show_banner'] || true === $lp_banner_options['show_banner'] || 'true' === $lp_banner_options['show_banner'] ) {
 				foreach ( $_COOKIE as $key => $val ) { // phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- Runs only in admin/logged-in context, not page-cached.
-					if ( preg_match( '/wplegalpages-update-notice-\d+/', sanitize_key( $key ) ) ) {
+					if ( $this->wplegalpages_get_banner_cookie_page_id( $key ) ) {
 						$this->lp_banner_contents_display();
 						break;
 					}
 				}
 			}
+		}
+
+		/**
+		 * Returns the page ID for an update notice cookie name, or 0 if the cookie
+		 * does not belong to a published page the plugin has an update notice for.
+		 *
+		 * @param string $cookie_name Cookie name.
+		 * @return int
+		 */
+		private function wplegalpages_get_banner_cookie_page_id( $cookie_name ) {
+			if ( ! preg_match( '/^wplegalpages-update-notice-(\d+)$/', (string) $cookie_name, $matches ) ) {
+				return 0;
+			}
+			$page_id               = absint( $matches[1] );
+			$banner_cookie_options = get_option( 'banner_cookie_options' );
+			if ( ! $page_id || ! is_array( $banner_cookie_options ) || ! isset( $banner_cookie_options[ $page_id ] ) ) {
+				return 0;
+			}
+			if ( 'publish' !== get_post_status( $page_id ) || post_password_required( $page_id ) ) {
+				return 0;
+			}
+			return $page_id;
 		}
 
 		/**
@@ -875,10 +897,9 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 					$page_ids    = array();
 					$page_titles = '';
 					$page_links  = array();
-					$exp         = '/wplegalpages-update-notice-\d+/';
 					foreach ( $_COOKIE as $key => $val ) { // phpcs:ignore WordPressVIPMinimum.Variables.RestrictedVariables.cache_constraints___COOKIE -- Runs only in admin/logged-in context, not page-cached.
-						if ( preg_match( $exp, $key ) ) {
-							$p_id = substr( $key, 27 );
+						$p_id = $this->wplegalpages_get_banner_cookie_page_id( $key );
+						if ( $p_id ) {
 							array_push( $page_ids, $p_id );
 							$page_titles .= get_the_title( $p_id ) . ', ';
 							array_push( $page_links, get_page_link( $p_id ) );
