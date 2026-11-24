@@ -7537,6 +7537,10 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 		 * Sends event data to server and returns a JSON success response.
 		 */
 		public function wplegalpages_upgrade_to_pro_popup_clicked() {
+			check_ajax_referer( 'admin-ajax-nonce', 'nonce' );
+			if ( ! current_user_can( 'manage_options' ) ) {
+				wp_send_json_error( null, 403 );
+			}
 
 			$response = $this->wplegalpages_send_shared_usage_data( 'LP Upgrade Popup' );
 			if ( $response ) {
