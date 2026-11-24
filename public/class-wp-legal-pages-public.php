@@ -377,11 +377,6 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 					$return = true;
 				}
 			endif;
-			if ( isset( $_REQUEST['wplegalpages'] ) ) {
-				if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['wplegalpages'] ) ), 'wplegalpages' ) ) {
-					$return = false;
-				}
-			}
 
 			if ( 'guests' === get_option( '_lp_always_verify', 'guests' ) && is_user_logged_in() ) {
 				$return = false;
