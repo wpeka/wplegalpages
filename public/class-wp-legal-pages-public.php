@@ -636,7 +636,6 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 		 */
 		public function wplegalpages_pro_shortcode( $atts ) {
 			global $wpdb;
-			$legalpages_pro = new WP_Legal_Pages();
 			$atts           = shortcode_atts(
 				array(
 					'tid' => 1,
@@ -646,11 +645,13 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 			$tid            = absint( $atts['tid'] );
 			$content        = '';
 
-			// Only render published, non password-protected pages.
-			$res = $wpdb->get_row( $wpdb->prepare( "SELECT ID, post_title, post_content FROM {$wpdb->posts} WHERE ID  = %d AND post_type = %s AND post_status = %s AND post_password = %s", $tid, 'page', 'publish', '' ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared,WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-			if ( isset( $res->post_content ) ) {
-				$content = $res->post_content;
+			$res = $wpdb->get_row( $wpdb->prepare( "SELECT ID, post_title, post_content, post_password FROM %i WHERE ID = %d AND post_type = %s AND post_status = %s", $wpdb->posts, $tid, 'page', 'publish' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+
+			if ( ! $res || ! empty( $res->post_password ) ) {
+				return '';
 			}
+
+			$content    = $res->post_content;
 			$lp_find    = array( '[Domain]', '[Business Name]', '[Trading Name]', '[Phone]', '[Street]', '[City, State, Zip code]', '[Country]', '[Email]', '[Address]', '[Niche]' );
 			$lp_general = get_option( 'lp_general' );
 			$content    = str_replace( $lp_find, $lp_general, stripslashes( $content ) );
@@ -663,6 +664,7 @@ if ( ! class_exists( 'WP_Legal_Pages_Public' ) ) {
 				}
 				return $content;
 			}
+			return '';
 		}
 		/**
 		 * Disables comments for Legal Pages.
