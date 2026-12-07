@@ -290,7 +290,8 @@ class WP_Legal_Pages_Admin_Test extends WP_UnitTestCase {
 	 * Test for wplegalpages_disable_settings_warning
 	 */
 	public function test_wplegalpages_disable_settings_warning() {
-		$result = self::$wplegalpages_admin->wplegalpages_disable_settings_warning();
+		$_REQUEST['nonce'] = wp_create_nonce( 'wplegalpages_disable_settings_warning' );
+		$result            = self::$wplegalpages_admin->wplegalpages_disable_settings_warning();
 		$this->assertTrue( $result );
 		$option_value = get_option( 'wplegalpages_disable_settings_warning' );
 		$this->assertEquals( $option_value, '1' );
