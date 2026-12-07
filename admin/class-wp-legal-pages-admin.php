@@ -7558,7 +7558,8 @@ if ( ! class_exists( 'WP_Legal_Pages_Admin' ) ) {
 				return;
 			}
 
-			$body = json_decode( wp_remote_retrieve_body( $response ), true );
+			$raw_body = wp_remote_retrieve_body( $response );
+			$body     = json_decode( $raw_body, true );
 
 			return $body;
 		}
