@@ -92,6 +92,12 @@ $trialEndDate         = $free_trial_data['trialEndDate'] ?? '';
 <div id="wp-legalpages-main-admin-structure" class="wp-legalpages-main-admin-structure">
 	<div id="wp-legalpages-main-admin-header" class="wp-legalpages-main-admin-header">
 		<div class="wplp-compliance-main-wrapper">
+			<?php
+			if ( $if_terms_are_accepted ) {
+				WP_Legal_Pages_Onboarding_Wizard::render( $is_user_connected );
+			}
+			?>
+
 			<!-- Main top banner  -->
 			<div class="wp-legalpages-admin-fixed-banner">
 					<div class="wp-legalpages-admin-logo-and-label">
@@ -103,6 +109,11 @@ $trialEndDate         = $free_trial_data['trialEndDate'] ?? '';
 					</div>
 					<!-- <div id="wplegalpages-save-settings-alert"><img src="<?php echo esc_url( WPL_LITE_PLUGIN_URL . 'admin/js/vue/images/settings_saved.svg' ); ?>" alt="create legal" class="wplegal-save-settings-icon"><?php esc_html_e( 'Settings saved successfully', 'wplegalpages' ); ?></div> --> <?php //phpcs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage ?>
 					<div class="wp-legalpages-admin-help-and-support">
+						<?php if ( $if_terms_are_accepted ) : ?>
+						<div class="wp-legalpages-admin-start-wizard">
+							<button type="button" class="wplp-wizard-start"><?php esc_html_e( 'Start Wizard', 'wplegalpages' ); ?></button>
+						</div>
+						<?php endif; ?>
 						<?php if ( $is_user_connected ) : ?>
 						<div class="wp-legalpages-new-dashboard-btn"><a href="<?php echo esc_url( 'https://app.wplegalpages.com/app/' ); ?>" target="_blank"><?php esc_html_e( 'Try New Dashboard', 'wplegalpages' ); ?> <span class="wplegalpages-admin-new-dashboard-btn-beta-span">BETA</span></a></div>
 						<?php endif; ?>

@@ -255,6 +255,14 @@ if ( ! class_exists( 'WP_Legal_Pages' ) ) {
 			$this->loader->add_filter( 'plugin_action_links_' . WPL_LITE_PLUGIN_BASENAME, $plugin_admin, 'wplegal_plugin_action_links' );
 			$this->loader->add_action( 'wp_ajax_get_accept_terms', $plugin_admin, 'wplegal_get_accept_terms' );
 			$this->loader->add_action( 'wp_ajax_save_accept_terms', $plugin_admin, 'wplegal_save_accept_terms' );
+
+			// Onboarding wizard: rendered by the plugin screens, saves its progress over AJAX. Admin only.
+			if ( is_admin() ) {
+				require_once plugin_dir_path( __DIR__ ) . 'admin/class-wp-legal-pages-onboarding-wizard.php';
+				$this->loader->add_action( 'wp_ajax_' . WP_Legal_Pages_Onboarding_Wizard::AJAX_ACTION, 'WP_Legal_Pages_Onboarding_Wizard', 'ajax_save' );
+				$this->loader->add_action( 'wp_ajax_' . WP_Legal_Pages_Onboarding_Wizard::DETAILS_ACTION, 'WP_Legal_Pages_Onboarding_Wizard', 'ajax_save_details' );
+			}
+
 			$this->loader->add_filter( 'nav_menu_meta_box_object', $plugin_admin, 'wplegalpages_add_menu_meta_box', 10, 1 );
 			$this->loader->add_action( 'wp_ajax_wplegalpages_disable_settings_warning', $plugin_admin, 'wplegalpages_disable_settings_warning', 10, 1 );
 			$this->loader->add_action( 'wp_ajax_lp_save_admin_settings', $plugin_admin, 'wplegalpages_ajax_save_settings', 10, 1 );
