@@ -17,6 +17,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  *
  * @var bool   $is_connected
  * @var string $current_step
+ * @var bool   $is_hidden
  */
 
 $wplp_card_labels = array(
@@ -24,7 +25,7 @@ $wplp_card_labels = array(
 	'policy'  => __( 'Generate policy', 'wplegalpages' ),
 );
 ?>
-<section class="wplp-setup-card" aria-labelledby="wplp-setup-card-title">
+<section class="wplp-setup-card" aria-labelledby="wplp-setup-card-title"<?php echo $is_hidden ? ' hidden' : ''; ?>>
 	<div class="wplp-setup-card-inner">
 		<span class="wplp-setup-card-icon" aria-hidden="true">
 			<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17.5h3.5"/></svg>

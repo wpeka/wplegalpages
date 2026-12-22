@@ -543,7 +543,8 @@ class WP_Legal_Pages_Onboarding_Wizard {
 
 	/**
 	 * Prints the setup card, which opens the wizard. Called from the plugin screens' templates, once the terms
-	 * are accepted. Needs render() first, for the styles and the script. Not shown once the wizard is completed.
+	 * are accepted. Needs render() first, for the styles and the script. Not shown once the wizard is completed,
+	 * and hidden until it has been exited once: the script shows it then.
 	 *
 	 * @param mixed $is_connected See render().
 	 */
@@ -554,6 +555,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 		}
 		$is_connected = filter_var( $is_connected, FILTER_VALIDATE_BOOLEAN );
 		$current_step = self::get_current_step( $state['current_step'], $is_connected );
+		$is_hidden    = 'not_started' === $state['status'];
 
 		include plugin_dir_path( __FILE__ ) . 'partials/wplp-onboarding-wizard-card.php';
 	}

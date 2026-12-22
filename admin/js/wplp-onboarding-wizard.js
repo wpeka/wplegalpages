@@ -107,9 +107,11 @@ jQuery(function ($) {
 		}
 	});
 
-	// However it's closed (Exit Setup, Esc, ...), it stays closed until "Resume Setup".
+	// However it's closed (Exit Setup, Esc, ...), it stays closed until "Resume Setup" on the setup card,
+	// which is hidden until the wizard is first exited.
 	wizard.addEventListener('close', function (e) {
 		if (e.target === wizard) {
+			$('.wplp-setup-card').prop('hidden', false);
 			save({ status: 'dismissed' });
 		}
 	});
