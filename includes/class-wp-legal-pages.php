@@ -260,7 +260,9 @@ if ( ! class_exists( 'WP_Legal_Pages' ) ) {
 			if ( is_admin() ) {
 				require_once plugin_dir_path( __DIR__ ) . 'admin/class-wp-legal-pages-onboarding-wizard.php';
 				$this->loader->add_action( 'wp_ajax_' . WP_Legal_Pages_Onboarding_Wizard::AJAX_ACTION, 'WP_Legal_Pages_Onboarding_Wizard', 'ajax_save' );
-				$this->loader->add_action( 'wp_ajax_' . WP_Legal_Pages_Onboarding_Wizard::DETAILS_ACTION, 'WP_Legal_Pages_Onboarding_Wizard', 'ajax_save_details' );
+				WP_Legal_Pages_Onboarding_Wizard::$admin = $plugin_admin; // Its section-saving helpers build the policy's meta.
+				$this->loader->add_action( 'wp_ajax_' . WP_Legal_Pages_Onboarding_Wizard::GENERATE_ACTION, 'WP_Legal_Pages_Onboarding_Wizard', 'ajax_generate' );
+				$this->loader->add_action( 'wp_ajax_' . WP_Legal_Pages_Onboarding_Wizard::QUESTIONS_ACTION, 'WP_Legal_Pages_Onboarding_Wizard', 'ajax_questions' );
 			}
 
 			$this->loader->add_filter( 'nav_menu_meta_box_object', $plugin_admin, 'wplegalpages_add_menu_meta_box', 10, 1 );

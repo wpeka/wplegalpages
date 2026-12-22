@@ -389,6 +389,7 @@ html:has(.wplp-wizard[open]) body {
 .wplp-wizard .wplp-wizard-badge.is-connected {
 	background: #E3F5EC;
 	color: #15803D;
+	border-radius: 20px;
 }
 
 .wplp-wizard .wplp-wizard-badge.is-neutral {
@@ -522,6 +523,7 @@ html:has(.wplp-wizard[open]) body {
 
 .wplp-wizard .wplp-wizard-divider {
 	height: 0;
+	opacity: 1; /* Bootstrap on these screens fades <hr>. */
 	margin: 24px 0;
 	border: 0;
 	border-top: 1px solid #D4D4D8;
@@ -650,6 +652,7 @@ html:has(.wplp-wizard[open]) body {
 }
 
 .wplp-wizard .wplp-wizard-page-count {
+	white-space: nowrap;
 	font-size: 14px;
 	color: #94A3B8;
 }
@@ -659,37 +662,97 @@ html:has(.wplp-wizard[open]) body {
 	display: none;
 }
 
-/* Step 2, page 2 (TEMP dummy UI) */
-.wplp-wizard .wplp-wizard-placeholder {
-	margin: 0;
+/* Step 2, page 2: the policy questions. */
+.wplp-wizard .wplp-wizard-question {
+	min-width: 0;
+	margin: 0 0 24px;
 	padding: 0;
-	border: 1px solid var(--wplp-line);
-	border-radius: 12px;
-	list-style: none;
+	border: 0;
 }
 
-.wplp-wizard .wplp-wizard-placeholder li {
+.wplp-wizard .wplp-wizard-question > legend {
+	display: block;
+	margin: 0 0 8px;
+	padding: 0;
+	font-size: 15px;
+	font-weight: 500;
+	line-height: 1.5;
+	color: var(--wplp-ink);
+}
+
+/* Bootstrap and WP admin style labels and inputs on these screens; these selectors beat them. */
+.wplp-wizard .wplp-wizard-question .wplp-wizard-choice {
 	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 16px;
+	align-items: flex-start;
+	gap: 8px;
 	margin: 0;
-	padding: 16px;
+	padding: 4px 0;
+	font-size: 16px;
+	font-weight: 400;
+	line-height: 22px;
+	color: var(--wplp-ink);
+	cursor: pointer;
 }
 
-.wplp-wizard .wplp-wizard-placeholder li + li {
-	border-top: 1px solid var(--wplp-line);
+.wplp-wizard .wplp-wizard-question .wplp-wizard-choice input {
+	-webkit-appearance: none;
+	appearance: none;
+	flex: none;
+	width: 20px;
+	min-width: 20px;
+	height: 20px;
+	margin: 1px 0 0;
+	padding: 0;
+	border: 1.5px solid #A1A1AA;
+	border-radius: 4px;
+	background: #fff center / 14px no-repeat;
+	box-shadow: none;
+	cursor: pointer;
 }
 
-.wplp-wizard .wplp-wizard-skeleton {
-	width: 45%;
-	height: 10px;
-	border-radius: 5px;
-	background: #E5E7EB;
+.wplp-wizard .wplp-wizard-question .wplp-wizard-choice input[type="radio"] {
+	border-radius: 50%;
 }
 
-.wplp-wizard .wplp-wizard-skeleton.is-short {
-	width: 20%;
+/* WP admin draws its own mark with ::before. */
+.wplp-wizard .wplp-wizard-question .wplp-wizard-choice input::before {
+	content: none;
+}
+
+.wplp-wizard .wplp-wizard-question .wplp-wizard-choice input[type="checkbox"]:checked {
+	border-color: var(--wplp-blue);
+	background-color: var(--wplp-blue);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none'%3E%3Cpath d='M2.5 6.2l2.2 2.2 4.8-4.8' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+.wplp-wizard .wplp-wizard-question .wplp-wizard-choice input[type="radio"]:checked {
+	border: 6px solid var(--wplp-blue);
+}
+
+/* Windows high contrast: the background is dropped, so show the state with the border. */
+@media (forced-colors: active) {
+	.wplp-wizard .wplp-wizard-question .wplp-wizard-choice input:checked {
+		border: 6px solid CanvasText;
+	}
+}
+
+.wplp-wizard .wplp-wizard-question .wplp-wizard-choice input:focus-visible {
+	outline: 2px solid var(--wplp-blue);
+	outline-offset: 2px;
+	box-shadow: none;
+}
+
+.wplp-wizard .wplp-wizard-question[data-group] .wplp-wizard-choice {
+	padding: 6px 0;
+}
+
+.wplp-wizard .wplp-wizard-question .wplp-wizard-field-error {
+	margin-top: 4px;
+}
+
+.wplp-wizard .wplp-wizard-question.is-invalid .wplp-wizard-choice input {
+	outline: 1px solid var(--wplp-red);
+	outline-offset: 1px;
 }
 
 /* Skip confirmation: the dialog itself is the dimmed area below the header; the card sits inside. */

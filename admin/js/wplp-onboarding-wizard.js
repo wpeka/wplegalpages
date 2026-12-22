@@ -1,5 +1,5 @@
 /**
- * Onboarding wizard: steps, skip confirmation, the business details form and saving progress.
+ * Onboarding wizard: steps, skip confirmation, the business details and policy questions, and saving progress.
  *
  * The wizard and the skip confirmation are native <dialog> elements opened with showModal(). The
  * browser keeps focus inside the top one, makes everything behind it inert, closes it on Esc and
@@ -71,17 +71,52 @@ jQuery(function ($) {
 			wizard.showModal();
 		}
 		focusStep();
+		loadQuestions();
 	}
 
-	// However it's closed (Exit Setup, Finish, Esc, ...), it stays closed until "Start Wizard".
+	/*
+	 * Page 2 shows the API's questions (labels and defaults). When none were cached on the server, the page
+	 * has the built-in copy and this asks for the API's once the wizard opens, while page 1 is filled in.
+	 * They're swapped in only if page 2 hasn't been shown yet, so nothing changes under the user. If the
+	 * request fails, the built-in questions stay; Generate accepts either.
+	 */
+	var questionsRequested = false;
+	function loadQuestions() {
+		var $questions = $wizard.find('.wplp-wizard-questions[data-questions="pending"]');
+		if (questionsRequested || !$questions.length) {
+			return;
+		}
+		questionsRequested = true;
+		post({ action: 'wplp_lp_wizard_questions' }).done(function (response) {
+			var html = response && response.success && response.data && response.data.html;
+			if (typeof html === 'string' && html && $questions.closest('.wplp-wizard-page').prop('hidden')) {
+				$questions.html(html).removeAttr('data-questions');
+			}
+		});
+	}
+
+	// While Generate runs, the wizard stays open and on page 2: closing would save "dismissed" over the
+	// "completed" the server is about to save, and hide any error.
+	function isGenerating() {
+		return $wizard.find('.wplp-wizard-generate').hasClass('is-loading');
+	}
+	wizard.addEventListener('cancel', function (e) {
+		if (isGenerating()) {
+			e.preventDefault();
+		}
+	});
+
+	// However it's closed (Exit Setup, Esc, ...), it stays closed until "Start Wizard".
 	wizard.addEventListener('close', function (e) {
 		if (e.target === wizard) {
 			save({ status: 'dismissed' });
 		}
 	});
 
-	$wizard.on('click', '.wplp-wizard-exit, .wplp-wizard-close', function () {
-		wizard.close();
+	$wizard.on('click', '.wplp-wizard-exit', function () {
+		if (!isGenerating()) {
+			wizard.close();
+		}
 	});
 	$wizard.on('click', '.wplp-wizard-skip', function () {
 		skipDialog.showModal();
@@ -90,7 +125,9 @@ jQuery(function ($) {
 		goTo('policy');
 	});
 	$wizard.on('click', '.wplp-wizard-back', function () {
-		showPage(1);
+		if (!isGenerating()) {
+			showPage(1);
+		}
 	});
 	// Back from the form to Connect, after a skip.
 	$wizard.on('click', '[data-goto]', function () {
@@ -119,14 +156,13 @@ jQuery(function ($) {
 	});
 
 	/*
-	 * Business details form. The checks mirror WP_Legal_Pages_Onboarding_Wizard::validate_details(),
-	 * which runs again on save; its messages are shown the same way.
+	 * Page 1, the business details. The checks mirror WP_Legal_Pages_Onboarding_Wizard::validate_details(),
+	 * which runs again on Generate; its messages are shown the same way. Next saves nothing: both pages
+	 * are sent together by Generate on page 2.
 	 */
 	var $form = $wizard.find('.wplp-wizard-details');
 	var form = $form[0];
 	var $inputs = $form.find('.wplp-wizard-input');
-	var $alert = $form.find('.wplp-wizard-alert');
-	var $next = $form.find('.wplp-wizard-next');
 	var checkAsTyped = false; // After the first Next, errors update as the user types.
 
 	function isDomain(value) {
@@ -180,10 +216,6 @@ jQuery(function ($) {
 		}
 	}
 
-	function showAlert(message) {
-		$alert.text(message || '').prop('hidden', !message);
-	}
-
 	function focusFirstError() {
 		$inputs.filter('[aria-invalid="true"]').first().trigger('focus');
 	}
@@ -194,68 +226,160 @@ jQuery(function ($) {
 		}
 	});
 
-	// Next, the Enter key in a field, ...
-	$form.on('submit', function (e) {
-		e.preventDefault();
-		if ($next.hasClass('is-loading')) {
-			return;
-		}
-		checkAsTyped = true;
-		showAlert('');
-
+	// Checks page 1; true when every field is fine.
+	function checkDetails() {
 		var valid = true;
 		$inputs.each(function () {
 			var message = check(this);
 			setError(this, message);
 			valid = valid && !message;
 		});
-		if (!valid) {
+		return valid;
+	}
+
+	// Next, the Enter key in a field, ...
+	$form.on('submit', function (e) {
+		e.preventDefault();
+		checkAsTyped = true;
+		if (checkDetails()) {
+			showPage(2);
+		} else {
+			focusFirstError();
+		}
+	});
+
+	/*
+	 * Page 2, the policy questions. Generate sends both pages to wplp_lp_wizard_generate, which saves them,
+	 * creates the page and answers with its editor link.
+	 */
+	var $sections = $wizard.find('.wplp-wizard-sections');
+	var $sectionsAlert = $sections.find('.wplp-wizard-alert');
+	var $generate = $sections.find('.wplp-wizard-generate');
+
+	// A radio group's error, shown under the group; the fieldset points at it with aria-describedby.
+	function setGroupError(name, message) {
+		var $group = $sections.find('[data-group="' + name + '"]');
+		if (!$group.length) {
+			return false;
+		}
+		$('#wplp-wizard-' + name + '-error').text(message || '').prop('hidden', !message);
+		$group.toggleClass('is-invalid', !!message);
+		// On the radios too: screen readers announce it when one gets focus.
+		$group.find('input').attr('aria-invalid', message ? 'true' : null);
+		return true;
+	}
+
+	// Checks every radio group has an answer; true when they all do.
+	function checkGroups() {
+		var valid = true;
+		$sections.find('[data-group]').each(function () {
+			var name = this.getAttribute('data-group');
+			var answered = $(this).find('input[type="radio"]:checked').length > 0;
+			setGroupError(name, answered ? '' : messages.answer_required);
+			valid = valid && answered;
+		});
+		return valid;
+	}
+
+	function focusFirstGroupError() {
+		$sections.find('.wplp-wizard-question.is-invalid').first().find('input').first().trigger('focus');
+	}
+
+	$sections.on('change', 'input[type="radio"]', function () {
+		setGroupError(this.name, '');
+	});
+
+	$sections.on('submit', function (e) {
+		e.preventDefault();
+		if ($generate.hasClass('is-loading')) {
+			return;
+		}
+		$sectionsAlert.text('').prop('hidden', true);
+
+		// Page 1 may have changed since Next (Back, then Generate): it's checked again here.
+		checkAsTyped = true;
+		if (!checkDetails()) {
+			showPage(1);
 			focusFirstError();
 			return;
 		}
+		if (!checkGroups()) {
+			focusFirstGroupError();
+			return;
+		}
 
-		var data = { action: 'wplp_lp_wizard_save_details' };
+		var data = { action: 'wplp_lp_wizard_generate' };
 		$inputs.each(function () {
 			data[this.name] = $.trim(this.value);
 		});
-		$next.addClass('is-loading').attr('aria-busy', 'true');
+		$sections.find('input:checked').each(function () {
+			data[this.name] = this.value;
+		});
+		$generate.addClass('is-loading').attr('aria-busy', 'true');
 
 		post(data)
 			.done(function (response) {
 				if (!response || !response.success) {
-					showAlert(messages.save_failed);
+					fail(messages.save_failed);
 					return;
 				}
-				// Show what was saved (the server trims and cleans the values).
-				$.each(response.data, function (name, value) {
-					if (form.elements[name]) {
-						form.elements[name].value = value;
-					}
-				});
-				showPage(2);
+				var url = response.data && response.data.url;
+				var target = null;
+				try {
+					target = url ? new URL(url, window.location.href) : null;
+				} catch (err) {
+					target = null;
+				}
+				// The editor is on this site; anything else isn't followed. The policy is saved either way.
+				if (!target || target.origin !== window.location.origin) {
+					fail(messages.saved_elsewhere);
+					return;
+				}
+				// The spinner stays until the editor loads.
+				window.location.assign(target.href);
 			})
 			.fail(function (xhr) {
-				var errors = xhr.responseJSON && xhr.responseJSON.data && xhr.responseJSON.data.errors;
+				var body = xhr.responseJSON && xhr.responseJSON.data;
+				var errors = body && body.errors;
 				if (errors) {
+					var onDetails = false;
+					var shown = false;
 					$.each(errors, function (name, message) {
 						if (form.elements[name]) {
 							setError(form.elements[name], message);
+							onDetails = shown = true;
+						} else if (setGroupError(name, message)) {
+							shown = true;
 						}
 					});
-					focusFirstError();
+					if (!shown) {
+						fail(messages.save_failed);
+						return;
+					}
+					$generate.removeClass('is-loading').removeAttr('aria-busy');
+					if (onDetails) {
+						showPage(1);
+						focusFirstError();
+					} else {
+						focusFirstGroupError();
+					}
 					return;
 				}
 				// check_ajax_referer() answers -1 when the nonce has expired.
-				showAlert(xhr.status === 403 && xhr.responseText === '-1' ? messages.session_expired : messages.save_failed);
-			})
-			.always(function () {
-				$next.removeClass('is-loading').removeAttr('aria-busy');
+				fail(xhr.status === 403 && xhr.responseText === '-1' ? messages.session_expired : ((body && body.message) || messages.save_failed));
 			});
+
+		function fail(message) {
+			$generate.removeClass('is-loading').removeAttr('aria-busy');
+			$sectionsAlert.text(message).prop('hidden', false);
+			$sectionsAlert[0].scrollIntoView({ block: 'nearest' });
+		}
 	});
 
 	// Opened on load by the inline script.
 	if (wizard.open) {
 		focusStep();
+		loadQuestions();
 	}
 
 	// For the later steps.
