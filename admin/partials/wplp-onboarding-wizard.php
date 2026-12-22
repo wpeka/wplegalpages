@@ -2,8 +2,8 @@
 /**
  * Onboarding wizard markup.
  *
- * Printed by WP_Legal_Pages_Onboarding_Wizard::render(), which sets $is_connected, $current_step, $details and
- * $auto_open. It must be in the page HTML before wp-legalpages-admin-revamp.js runs: that script binds the
+ * Printed by WP_Legal_Pages_Onboarding_Wizard::render(), which sets $is_connected, $current_step, $details,
+ * $questions, $answers, $questions_pending and $auto_open. It must be in the page HTML before wp-legalpages-admin-revamp.js runs: that script binds the
  * Connect button (.api-connect-to-account-btn) on load.
  *
  * @package Wplegalpages
@@ -19,12 +19,15 @@ if ( ! defined( 'ABSPATH' ) ) {
  * @var bool   $is_connected
  * @var string $current_step
  * @var array  $details
+ * @var array  $questions
+ * @var array  $answers
+ * @var bool   $questions_pending
  * @var bool   $auto_open
  */
 
 $wplp_wizard_labels = array(
 	'connect' => __( 'Connect', 'wplegalpages' ),
-	'policy'  => __( 'Generate a policy', 'wplegalpages' ),
+	'policy'  => __( 'Generate policy', 'wplegalpages' ),
 );
 $wplp_wizard_fields = array(
 	'domain'   => array(
@@ -140,7 +143,7 @@ $wplp_wizard_site_row   = static function ( $connected ) use ( $wplp_wizard_icon
 				</section>
 			<?php endif; ?>
 
-			<?php // Step 2: Generate policy. Page 1 is the business details form; page 2 is TEMP dummy UI. ?>
+			<?php // Step 2: Generate policy. Page 1: business details; page 2: policy questions. Both are saved by Generate. ?>
 			<section class="wplp-wizard-step" data-step="policy"<?php echo 'policy' === $current_step ? '' : ' hidden'; ?>>
 				<div class="wplp-wizard-card wplp-wizard-card-start">
 					<h1 class="wplp-wizard-title" tabindex="-1"><?php esc_html_e( 'Generate Standard Privacy Policy', 'wplegalpages' ); ?></h1>
@@ -155,12 +158,10 @@ $wplp_wizard_site_row   = static function ( $connected ) use ( $wplp_wizard_icon
 
 					<hr class="wplp-wizard-divider">
 
-					<?php // novalidate: the script shows its own messages; the server checks again on save. ?>
+					<?php // novalidate: the script shows its own messages; the server checks again on Generate. Next saves nothing. ?>
 					<form class="wplp-wizard-page wplp-wizard-details" data-page="1" novalidate>
 						<h2 class="wplp-wizard-subtitle" tabindex="-1"><?php esc_html_e( 'Recommended Settings', 'wplegalpages' ); ?></h2>
 						<p class="wplp-wizard-desc"><?php esc_html_e( 'WPLP Legal Pages recommends the following settings based on your policy template', 'wplegalpages' ); ?></p>
-
-						<div class="wplp-wizard-alert" role="alert" hidden></div>
 
 						<div class="wplp-wizard-fields">
 							<?php foreach ( $wplp_wizard_fields as $wplp_wizard_key => $wplp_wizard_field ) : ?>
@@ -190,24 +191,28 @@ $wplp_wizard_site_row   = static function ( $connected ) use ( $wplp_wizard_icon
 						</div>
 					</form>
 
-					<?php // TEMP: dummy page until the remaining questions are built. ?>
-					<div class="wplp-wizard-page" data-page="2" hidden>
-						<h2 class="wplp-wizard-subtitle" tabindex="-1"><?php esc_html_e( 'More questions', 'wplegalpages' ); ?></h2>
-						<p class="wplp-wizard-desc"><?php esc_html_e( 'The remaining questions for your Privacy Policy will appear here.', 'wplegalpages' ); ?></p>
+					<?php // Page 2: the policy's questions. Generate sends both pages; see WP_Legal_Pages_Onboarding_Wizard::ajax_generate(). ?>
+					<form class="wplp-wizard-page wplp-wizard-sections" data-page="2" novalidate hidden>
+						<h2 class="wplp-wizard-subtitle" tabindex="-1"><?php esc_html_e( 'Data Sections', 'wplegalpages' ); ?></h2>
+						<p class="wplp-wizard-desc"><?php esc_html_e( 'Choose the appropriate sections for your policy template', 'wplegalpages' ); ?></p>
 
-						<ul class="wplp-wizard-placeholder" aria-hidden="true">
-							<li><span class="wplp-wizard-skeleton"></span><span class="wplp-wizard-skeleton is-short"></span></li>
-							<li><span class="wplp-wizard-skeleton"></span><span class="wplp-wizard-skeleton is-short"></span></li>
-							<li><span class="wplp-wizard-skeleton"></span><span class="wplp-wizard-skeleton is-short"></span></li>
-						</ul>
+						<div class="wplp-wizard-alert" role="alert" hidden></div>
+
+						<?php // data-questions="pending": the built-in questions; the script swaps in the API's when the wizard opens. ?>
+						<div class="wplp-wizard-questions"<?php echo $questions_pending ? ' data-questions="pending"' : ''; ?>>
+							<?php echo WP_Legal_Pages_Onboarding_Wizard::render_questions( $questions, $answers ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in partials/wplp-onboarding-wizard-questions.php. ?>
+						</div>
 
 						<div class="wplp-wizard-footer">
 							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link wplp-wizard-back"><?php esc_html_e( 'Back', 'wplegalpages' ); ?></button>
 							<span class="wplp-wizard-page-count"><?php esc_html_e( 'Step 2 of 2', 'wplegalpages' ); ?></span>
-							<?php // TEMP: nothing comes after this page yet, so Finish closes the wizard. ?>
-							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-close"><?php esc_html_e( 'Finish', 'wplegalpages' ); ?></button>
+							<?php // Saves both pages, creates the page and opens it in the block editor. ?>
+							<button type="submit" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-generate">
+								<?php esc_html_e( 'Generate & Preview', 'wplegalpages' ); ?>
+								<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+							</button>
 						</div>
-					</div>
+					</form>
 				</div>
 			</section>
 
