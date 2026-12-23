@@ -132,14 +132,13 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	}
 
 	/**
-	 * Whether questions() comes from the API (its settings tree is cached).
+	 * Whether the API's settings tree is cached, so page 2 can be printed with the page. Otherwise the
+	 * browser asks for the questions when the wizard opens (ajax_questions()).
 	 *
 	 * @return bool
 	 */
-	public static function has_api_questions() {
-		$tree = self::get_cached_schema();
-
-		return $tree && self::questions_from_tree( $tree );
+	public static function has_cached_questions() {
+		return (bool) self::get_cached_schema();
 	}
 
 	/**
@@ -542,8 +541,8 @@ class WP_Legal_Pages_Onboarding_Wizard {
 		$details      = self::get_details();
 		$questions    = self::questions();
 		$answers      = self::get_answers( $questions );
-		// Without the API's questions cached, the built-in copy shows and the browser asks for the API's.
-		$questions_pending = ! self::has_api_questions();
+		// Without the API's settings cached, page 2 starts empty and the browser asks for it when the wizard opens.
+		$questions_pending = ! self::has_cached_questions();
 
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads the screen slug.
 		$page      = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
@@ -597,7 +596,8 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	/**
 	 * AJAX (wplp_lp_wizard_questions): page 2's questions from the API, as HTML. The browser asks when the
 	 * wizard opens with none cached, so the screen never waits for the API. Fails (503) when the API can't
-	 * be reached; the built-in questions stay then, and nobody asks again for a while.
+	 * be reached: the wizard then shows its "Couldn't load the policy questions" screen. After a failure the
+	 * API isn't asked again for a while, except when the user clicks Try Again (retry=1).
 	 */
 	public static function ajax_questions() {
 		check_ajax_referer( 'wp-legal-pages' );
@@ -605,14 +605,16 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			wp_send_json_error( null, 403 );
 		}
 
-		$tree = self::get_cached_schema();
-		if ( ! $tree && false === get_transient( self::SCHEMA_BACKOFF_TRANSIENT ) ) {
+		$tree  = self::get_cached_schema();
+		$retry = isset( $_POST['retry'] ) && '1' === $_POST['retry']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- compared to a literal.
+		if ( ! $tree && ( $retry || false === get_transient( self::SCHEMA_BACKOFF_TRANSIENT ) ) ) {
 			$tree = self::get_schema();
 		}
-		$questions = $tree ? self::questions_from_tree( $tree ) : array();
-		if ( ! $questions ) {
+		if ( ! $tree ) {
 			wp_send_json_error( null, 503 );
 		}
+		// A tree the wizard can't show (questions_from_tree() is empty) gets the built-in copy.
+		$questions = self::questions( false );
 
 		wp_send_json_success( array( 'html' => self::render_questions( $questions, self::get_answers( $questions ) ) ) );
 	}

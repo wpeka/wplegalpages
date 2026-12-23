@@ -75,24 +75,48 @@ jQuery(function ($) {
 	}
 
 	/*
-	 * Page 2 shows the API's questions (labels and defaults). When none were cached on the server, the page
-	 * has the built-in copy and this asks for the API's once the wizard opens, while page 1 is filled in.
-	 * They're swapped in only if page 2 hasn't been shown yet, so nothing changes under the user. If the
-	 * request fails, the built-in questions stay; Generate accepts either.
+	 * Page 2 shows the API's questions (labels and defaults). When none were cached on the server, page 2
+	 * starts empty and this asks for them once the wizard opens, while page 1 is filled in; Next waits for
+	 * the answer. If they can't be had, page 1 gives way to the "Couldn't load the policy questions" screen,
+	 * whose Try Again asks again (retry: the server skips its wait after a failure).
 	 */
-	var questionsRequested = false;
-	function loadQuestions() {
-		var $questions = $wizard.find('.wplp-wizard-questions[data-questions="pending"]');
-		if (questionsRequested || !$questions.length) {
-			return;
+	var $questions = $wizard.find('.wplp-wizard-questions');
+	var questionsReady = !$questions.is('[data-questions="pending"]');
+	var questionsRequest = null; // While one runs.
+
+	// Resolves once page 2 has its questions; rejects (and shows the error screen) when they can't be had.
+	function loadQuestions(retry) {
+		if (questionsReady) {
+			return $.when();
 		}
-		questionsRequested = true;
-		post({ action: 'wplp_lp_wizard_questions' }).done(function (response) {
-			var html = response && response.success && response.data && response.data.html;
-			if (typeof html === 'string' && html && $questions.closest('.wplp-wizard-page').prop('hidden')) {
+		if (questionsRequest) {
+			return questionsRequest;
+		}
+		var data = { action: 'wplp_lp_wizard_questions' };
+		if (retry) {
+			data.retry = '1';
+		}
+		questionsRequest = post(data)
+			.then(function (response) {
+				var html = response && response.success && response.data && response.data.html;
+				if (typeof html !== 'string' || !html) {
+					return $.Deferred().reject();
+				}
 				$questions.html(html).removeAttr('data-questions');
-			}
+				questionsReady = true;
+			})
+			.always(function () {
+				questionsRequest = null;
+			});
+		questionsRequest.then(function () {
+			showLoadError(false);
+		}, function (xhr) {
+			// check_ajax_referer() answers -1 when the nonce has expired: trying again won't help.
+			var expired = xhr && xhr.status === 403 && xhr.responseText === '-1';
+			$loadErrorText.text(expired ? messages.session_expired : loadErrorText);
+			showLoadError(true);
 		});
+		return questionsRequest;
 	}
 
 	// While Generate runs, the wizard stays open and on page 2: closing would save "dismissed" over the
@@ -113,7 +137,7 @@ jQuery(function ($) {
 		}
 	});
 
-	$wizard.on('click', '.wplp-wizard-exit', function () {
+	$wizard.on('click', '.wplp-wizard-exit, .wplp-wizard-skip-now', function () {
 		if (!isGenerating()) {
 			wizard.close();
 		}
@@ -237,15 +261,63 @@ jQuery(function ($) {
 		return valid;
 	}
 
+	// The "Couldn't load the policy questions" screen, in place of page 1's fields; Next is off meanwhile.
+	var $detailsBody = $form.find('.wplp-wizard-details-body');
+	var $loadError = $form.find('.wplp-wizard-load-error');
+	var $loadErrorText = $loadError.find('.wplp-wizard-load-error-text');
+	var loadErrorText = $loadErrorText.text();
+	var $retry = $loadError.find('.wplp-wizard-retry');
+	var $next = $form.find('.wplp-wizard-next');
+
+	function showLoadError(failed) {
+		var wasShown = !$loadError.prop('hidden');
+		var hadFocus = $.contains(form, document.activeElement);
+		$detailsBody.prop('hidden', failed);
+		$loadError.prop('hidden', !failed);
+		$form.find('.wplp-wizard-skip-now').prop('hidden', !failed);
+		$next.prop('disabled', failed).removeClass('is-loading').removeAttr('aria-busy');
+		if (failed === wasShown || $form.prop('hidden')) {
+			return;
+		}
+		// Move focus off what was just hidden (only when it was in the form: the user may be elsewhere).
+		if (failed && (hadFocus || $wizard.find('.wplp-wizard-step[data-step="policy"]').is(':visible'))) {
+			$loadError.find('.wplp-wizard-load-error-title').trigger('focus');
+		} else if (!failed && hadFocus) {
+			$form.find('.wplp-wizard-subtitle').trigger('focus');
+		}
+	}
+
+	$retry.on('click', function () {
+		if ($retry.hasClass('is-loading')) {
+			return;
+		}
+		$retry.addClass('is-loading').attr('aria-busy', 'true');
+		loadQuestions(true).always(function () {
+			$retry.removeClass('is-loading').removeAttr('aria-busy');
+		});
+	});
+
 	// Next, the Enter key in a field, ...
 	$form.on('submit', function (e) {
 		e.preventDefault();
-		checkAsTyped = true;
-		if (checkDetails()) {
-			showPage(2);
-		} else {
-			focusFirstError();
+		if ($next.prop('disabled') || $next.hasClass('is-loading')) {
+			return;
 		}
+		checkAsTyped = true;
+		if (!checkDetails()) {
+			focusFirstError();
+			return;
+		}
+		if (questionsReady) {
+			showPage(2);
+			return;
+		}
+		// The questions are still on their way: wait for them (a failure shows the error screen).
+		$next.addClass('is-loading').attr('aria-busy', 'true');
+		loadQuestions().then(function () {
+			$next.removeClass('is-loading').removeAttr('aria-busy');
+			showPage(2);
+		});
 	});
 
 	/*
