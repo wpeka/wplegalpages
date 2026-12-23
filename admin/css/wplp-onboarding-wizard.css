@@ -642,6 +642,20 @@ html:has(.wplp-wizard[open]) body {
 	margin-inline-end: auto;
 }
 
+/* Back to Connect, then Skip for Now: only the last one pushes the rest to the right. */
+.wplp-wizard .wplp-wizard-footer .wplp-wizard-btn-link:has(+ .wplp-wizard-skip-now:not([hidden])) {
+	margin-inline-end: 0;
+}
+
+.wplp-wizard .wplp-wizard-btn[hidden] {
+	display: none;
+}
+
+.wplp-wizard .wplp-wizard-footer .wplp-wizard-skip-now {
+	font-weight: 600;
+	color: var(--wplp-text);
+}
+
 /* Under the site row when the connection was skipped. */
 .wplp-wizard .wplp-wizard-note {
 	margin: 12px 0 0;
@@ -659,6 +673,73 @@ html:has(.wplp-wizard[open]) body {
 /* The button's own arrow gives way to the spinner while saving. */
 .wplp-wizard .wplp-wizard-btn.is-loading svg {
 	display: none;
+}
+
+/* Next while page 2's questions couldn't be loaded. */
+.wplp-wizard .wplp-wizard-btn-primary:disabled,
+.wplp-wizard .wplp-wizard-btn-primary:disabled:hover {
+	border-color: #E4E4E7;
+	background: #E4E4E7;
+	color: #71717A;
+	cursor: not-allowed;
+}
+
+/* Step 2, page 1: "Couldn't load the policy questions", in place of the fields. */
+.wplp-wizard .wplp-wizard-load-error {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 40px 24px 40px;
+	border: 1px solid #CBD5E1;
+	border-radius: 16px;
+	background: #F8FAFC;
+	text-align: center;
+}
+
+.wplp-wizard .wplp-wizard-load-error[hidden] {
+	display: none;
+}
+
+.wplp-wizard .wplp-wizard-load-error-icon {
+	margin-bottom: 36px;
+}
+
+.wplp-wizard .wplp-wizard-load-error-title {
+	margin: 0 0 8px;
+	padding: 0;
+	font-family: var(--wplp-font-heading);
+	font-size: 28px;
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--wplp-ink);
+}
+
+.wplp-wizard .wplp-wizard-load-error-title:focus {
+	outline: none;
+}
+
+.wplp-wizard .wplp-wizard-load-error-text {
+	max-width: 540px;
+	margin: 0 0 32px;
+	font-size: 15px;
+	line-height: 1.5;
+	color: var(--wplp-text);
+}
+
+.wplp-wizard .wplp-wizard-retry {
+	margin-bottom: 14px;
+}
+
+.wplp-wizard .wplp-wizard-support {
+	font-size: 14px;
+	color: var(--wplp-text);
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.wplp-wizard .wplp-wizard-support:hover,
+.wplp-wizard .wplp-wizard-support:focus {
+	color: var(--wplp-blue);
 }
 
 /* Step 2, page 2: the policy questions. */
