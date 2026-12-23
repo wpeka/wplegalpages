@@ -418,6 +418,20 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	}
 
 	/**
+	 * After the plugin is activated: a wizard that was closed before opens again on the Legal Pages section.
+	 * Saved rather than passed in the URL, as the terms may have to be accepted first. Completed stays completed.
+	 */
+	public static function reopen() {
+		$state = self::get_state();
+		if ( 'dismissed' !== $state['status'] ) {
+			return;
+		}
+		$state['status']     = 'in_progress';
+		$state['updated_at'] = time();
+		update_option( self::OPTION, $state, false );
+	}
+
+	/**
 	 * The business details as saved in lp_general. The domain defaults to the site address, as on the Settings tab.
 	 *
 	 * @return array Field => value, for each of DETAIL_FIELDS.
@@ -560,7 +574,8 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	}
 
 	/**
-	 * Prints the wizard. Called from the plugin screens' templates, before their navbar, once the terms are accepted.
+	 * Prints the wizard. Called from the Legal Pages section's template (not on the dashboard), before its navbar,
+	 * once the terms are accepted.
 	 * Once completed it can't be run again, so nothing is printed or loaded.
 	 *
 	 * @param mixed $is_connected WP_Legal_Pages_Settings::is_connected(). The connection is shared with
