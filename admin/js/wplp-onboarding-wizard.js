@@ -51,7 +51,8 @@ jQuery(function ($) {
 		}
 		$wizard.find('.wplp-wizard-step').not($step).prop('hidden', true);
 		$step.prop('hidden', false);
-		$wizard.find('.wplp-wizard-stepper-item').removeAttr('aria-current')
+		// The setup card on the screen behind shows the same steps.
+		$wizard.find('.wplp-wizard-stepper-item').add('.wplp-setup-card-step').removeAttr('aria-current')
 			.filter('[data-step="' + step + '"]').attr('aria-current', 'step');
 		wizard.scrollTop = 0;
 		focusStep();
@@ -130,9 +131,11 @@ jQuery(function ($) {
 		}
 	});
 
-	// However it's closed (Exit Setup, Esc, ...), it stays closed until "Start Wizard".
+	// However it's closed (Exit Setup, Esc, ...), it stays closed until "Resume Setup" on the setup card,
+	// which is hidden until the wizard is first exited.
 	wizard.addEventListener('close', function (e) {
 		if (e.target === wizard) {
+			$('.wplp-setup-card').prop('hidden', false);
 			save({ status: 'dismissed' });
 		}
 	});
@@ -172,7 +175,7 @@ jQuery(function ($) {
 		}
 	});
 
-	// "Start Wizard" in the navbar.
+	// "Resume Setup" on the setup card opens the wizard where it was left.
 	$(document).on('click', '.wplp-wizard-start', function () {
 		save({ status: 'in_progress' });
 		open();

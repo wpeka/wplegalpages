@@ -1,34 +1,11 @@
 /**
- * Full-screen onboarding wizard. Everything is scoped under .wplp-wizard.
+ * Full-screen onboarding wizard, scoped under .wplp-wizard, and the setup card that opens it (.wplp-setup-card).
  *
  * The wizard and its skip confirmation are native <dialog> elements opened with showModal(): they sit
  * in the browser's top layer, above the admin bar and menu, without any z-index.
  *
- * Fonts (from the design), self-hosted, no external requests:
- * - Outfit: headings, stepper, buttons.
- * - Plus Jakarta Sans: body text.
- * Both are SIL OFL 1.1 (licences in admin/fonts/), subset to Latin + Latin Extended-A and trimmed to
- * the weights used (about 42 KB together). Browsers only download a font once visible text uses it, so
- * they cost nothing while the wizard is closed. Other scripts (Cyrillic, Greek, ...) fall back to
- * Inter / the system font through unicode-range.
+ * Font: Roboto, the font the plugin screens already use. The wizard loads no font files of its own.
  */
-@font-face {
-	font-family: "WPLP Outfit";
-	font-style: normal;
-	font-weight: 500 700;
-	font-display: swap;
-	src: url("../fonts/Outfit-Latin-VF.woff2") format("woff2");
-	unicode-range: U+0020-007E, U+00A0-017F, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
-}
-
-@font-face {
-	font-family: "WPLP Plus Jakarta Sans";
-	font-style: normal;
-	font-weight: 400 600;
-	font-display: swap;
-	src: url("../fonts/PlusJakartaSans-Latin-VF.woff2") format("woff2");
-	unicode-range: U+0020-007E, U+00A0-017F, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
-}
 
 /*
  * While the wizard is open, the page behind doesn't scroll. Clipping it on both <html> and <body>
@@ -51,8 +28,7 @@ html:has(.wplp-wizard[open]) body {
 	--wplp-green: #026C3C;
 	--wplp-red: #B42318;
 	--wplp-header-h: 68px;
-	--wplp-font-heading: "WPLP Outfit", "Inter", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-	--wplp-font-body: "WPLP Plus Jakarta Sans", "Inter", "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	--wplp-font: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 
 	/* Undo the browser's dialog box: fill the whole window. */
 	position: fixed;
@@ -65,7 +41,7 @@ html:has(.wplp-wizard[open]) body {
 	padding: 0;
 	border: 0;
 	background: var(--wplp-bg);
-	font-family: var(--wplp-font-body);
+	font-family: var(--wplp-font);
 	color: var(--wplp-text);
 	overflow-y: auto;
 	-webkit-font-smoothing: antialiased;
@@ -242,14 +218,13 @@ html:has(.wplp-wizard[open]) body {
 	color: var(--wplp-blue);
 }
 
-/* Outfit: headings, stepper, buttons (as in the design). */
 .wplp-wizard .wplp-wizard-title,
 .wplp-wizard .wplp-wizard-modal-title,
 .wplp-wizard .wplp-wizard-subtitle,
 .wplp-wizard .wplp-wizard-stepper-dot,
 .wplp-wizard .wplp-wizard-stepper-label,
 .wplp-wizard .wplp-wizard-btn {
-	font-family: var(--wplp-font-heading);
+	font-family: var(--wplp-font);
 }
 
 /* Card */
@@ -695,7 +670,7 @@ html:has(.wplp-wizard[open]) body {
 .wplp-wizard .wplp-wizard-load-error-title {
 	margin: 0 0 8px;
 	padding: 0;
-	font-family: var(--wplp-font-heading);
+	font-family: var(--wplp-font);
 	font-size: 28px;
 	font-weight: 600;
 	line-height: 1.25;
@@ -912,29 +887,307 @@ html:has(.wplp-wizard[open]) body {
 	outline-color: #fff;
 }
 
-/* "Start Wizard" button in the plugin navbar */
-.wp-legalpages-admin-start-wizard .wplp-wizard-start {
+/*
+ * Setup card on the plugin screens. It adapts to its own width (a container query), as the WordPress
+ * menu beside it can be wide, folded or hidden at the same window size.
+ */
+.wplp-setup-card {
+	container-type: inline-size;
+	--wplp-blue: #074EA8;
+	--wplp-font: "Roboto", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* Legal Pages screen: a row of its own under the navbar. On the Dashboard, the gap of the column it's in spaces it. */
+.wplp-compliance-main-wrapper > .wplp-setup-card {
+	margin-top: 20px;
+}
+
+/* That screen jumps to its open tab (#settings, ...) on load. Stop at the top instead, or the card is out of view. */
+.wplp-setup-card ~ .wplp-compliance-main .wp-legalpages-admin-tab-content {
+	scroll-margin-top: 100vh;
+}
+
+/* At these widths it jumps sideways too, and the card, as wide as its parent, has no room to stick. */
+@media (min-width: 1112px) and (max-width: 1320px) {
+	.wplp-setup-card ~ .wplp-compliance-main .wp-legalpages-admin-tab-content {
+		scroll-margin-inline-start: 100vw;
+	}
+}
+
+/*
+ * From here down the plugin screens can be wider than the window and scroll sideways. The card keeps to the
+ * visible part, beside the WordPress menu, so its button is always in reach.
+ */
+@media (max-width: 1320px) {
+	.wplp-setup-card {
+		--wplp-menu-w: 160px;
+		--wplp-gutter: 20px;
+		position: sticky;
+		inset-inline-start: calc(var(--wplp-menu-w) + var(--wplp-gutter));
+		width: calc(100vw - var(--wplp-menu-w) - 2 * var(--wplp-gutter));
+		max-width: 100%;
+	}
+
+	.folded .wplp-setup-card {
+		--wplp-menu-w: 36px;
+	}
+}
+
+@media (max-width: 960px) {
+	.auto-fold .wplp-setup-card {
+		--wplp-menu-w: 36px;
+	}
+}
+
+@media (max-width: 782px) {
+	.auto-fold .wplp-setup-card,
+	.wplp-setup-card {
+		--wplp-menu-w: 0px;
+		--wplp-gutter: 10px;
+	}
+}
+
+.wplp-setup-card .wplp-setup-card-inner {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 24px;
+	padding: 20px 30px 28px;
+	border: 1px solid #B2C8E4;
+	border-radius: 14px;
+	background: linear-gradient(90deg, #E6EDF6 0%, #fff 100%);
+}
+
+.wplp-setup-card .wplp-setup-card-icon {
+	box-sizing: border-box;
+	flex: none;
 	display: inline-flex;
 	align-items: center;
-	margin: 0;
-	padding: 8px 12px;
-	border: 1px solid #fff;
-	border-radius: 4px;
-	background: transparent;
-	font-family: "Roboto", sans-serif;
+	justify-content: center;
+	width: 60px;
+	height: 60px;
+	border: 1px solid #CBD5E1;
+	border-radius: 50%;
+	background: #fff;
+	color: var(--wplp-blue);
+}
+
+.wplp-setup-card .wplp-setup-card-body {
+	flex: 1 1 0;
+	min-width: 0;
+}
+
+.wplp-setup-card .wplp-setup-card-title {
+	margin: 0 0 4px;
+	padding: 0;
+	font-family: var(--wplp-font);
+	font-size: 20px;
+	font-weight: 500;
+	line-height: 28px;
+	color: #000;
+}
+
+.wplp-setup-card .wplp-setup-card-text {
+	margin: 0 0 18px;
+	font-family: var(--wplp-font);
 	font-size: 14px;
 	font-weight: 400;
+	line-height: 22px;
+	color: #000;
+}
+
+.wplp-setup-card .wplp-setup-card-steps {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wplp-setup-card .wplp-setup-card-step {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0;
+	font-family: var(--wplp-font);
+	color: #2D2D32;
+}
+
+/* The line between two steps. */
+.wplp-setup-card .wplp-setup-card-step + .wplp-setup-card-step::before {
+	content: "";
+	width: 56px;
+	height: 2px;
+	margin-inline-end: 6px;
+	background: #64748B;
+}
+
+.wplp-setup-card .wplp-setup-card-dot {
+	box-sizing: border-box;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	border: 1px solid #D4D4D8;
+	border-radius: 50%;
+	background: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 1;
+}
+
+.wplp-setup-card .wplp-setup-card-dot svg {
+	display: none;
+}
+
+.wplp-setup-card .wplp-setup-card-label {
+	font-size: 18px;
+	font-weight: 500;
+	line-height: 24px;
+	white-space: nowrap;
+}
+
+/* Screen-reader text only: out of the row, so it adds no gap. */
+.wplp-setup-card .wplp-setup-card-status {
+	position: absolute;
+}
+
+/* Only the steps before the current one are completed or skipped. */
+.wplp-setup-card .wplp-setup-card-step:not(:has(~ [aria-current="step"])) .wplp-setup-card-status {
+	display: none;
+}
+
+/* Current step, and the steps before it (done), except the skipped ones. */
+.wplp-setup-card .wplp-setup-card-step[aria-current="step"] .wplp-setup-card-dot {
+	border-color: var(--wplp-blue);
+	background: var(--wplp-blue);
+	color: #fff;
+}
+
+.wplp-setup-card .wplp-setup-card-step[aria-current="step"] .wplp-setup-card-label {
+	font-weight: 600;
+}
+
+.wplp-setup-card .wplp-setup-card-step:not([data-skipped]):has(~ [aria-current="step"]) .wplp-setup-card-dot {
+	border-color: #026C3C;
+	background: #026C3C;
+	color: #fff;
+}
+
+.wplp-setup-card .wplp-setup-card-step:not([data-skipped]):has(~ [aria-current="step"]) .wplp-setup-card-num {
+	display: none;
+}
+
+.wplp-setup-card .wplp-setup-card-step:not([data-skipped]):has(~ [aria-current="step"]) .wplp-setup-card-dot svg {
+	display: block;
+}
+
+.wplp-setup-card .wplp-setup-card-btn {
+	box-sizing: border-box;
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 44px;
+	margin: 0;
+	padding: 10px 20px;
+	border: 1px solid var(--wplp-blue);
+	border-radius: 10px;
+	background: var(--wplp-blue);
+	font-family: var(--wplp-font);
+	font-size: 14px;
+	font-weight: 600;
 	line-height: 20px;
 	color: #fff;
 	cursor: pointer;
-	white-space: nowrap;
-	transition: background-color .15s ease, color .15s ease;
+	transition: background-color .15s ease;
 }
 
-.wp-legalpages-admin-start-wizard .wplp-wizard-start:hover,
-.wp-legalpages-admin-start-wizard .wplp-wizard-start:focus-visible {
-	background: #fff;
-	color: #084EA8;
+.wplp-setup-card .wplp-setup-card-btn:hover {
+	background: #063D84;
+}
+
+.wplp-setup-card .wplp-setup-card-btn:focus-visible {
+	outline: 2px solid var(--wplp-blue);
+	outline-offset: 2px;
+}
+
+/* Narrower: shorter lines, so the steps stay on one row beside the button. */
+@container (max-width: 960px) {
+	.wplp-setup-card .wplp-setup-card-steps {
+		column-gap: 10px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-step {
+		gap: 8px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-step + .wplp-setup-card-step::before {
+		width: 24px;
+		margin-inline-end: 2px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-label {
+		font-size: 16px;
+	}
+}
+
+/* The button goes under the text, in line with it. */
+@container (max-width: 760px) {
+	.wplp-setup-card .wplp-setup-card-inner {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: 16px 20px;
+		padding: 20px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-btn {
+		grid-column: 2;
+		justify-self: start;
+	}
+}
+
+/* Phones: stacked, full-width button, and only the current step's label shows (as in the wizard). */
+@container (max-width: 540px) {
+	.wplp-setup-card .wplp-setup-card-inner {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 16px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-icon {
+		width: 48px;
+		height: 48px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-icon svg {
+		width: 24px;
+		height: 24px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-title {
+		font-size: 18px;
+		line-height: 24px;
+	}
+
+	.wplp-setup-card .wplp-setup-card-step:not([aria-current="step"]) .wplp-setup-card-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.wplp-setup-card .wplp-setup-card-btn {
+		grid-column: 1;
+		justify-self: stretch;
+	}
 }
 
 /* Smaller screens: Exit Setup moves above the stepper, only the current step's label shows. */

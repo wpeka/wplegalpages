@@ -90,12 +90,13 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	const AUTO_OPEN_PAGE = 'legal-pages';
 
 	/**
-	 * Every status. 'not_started' and 'in_progress' open the wizard by itself; 'completed' comes with the last step.
+	 * Every status. 'not_started' and 'in_progress' open the wizard by itself; 'completed' comes with the last step,
+	 * and then neither the wizard nor its setup card is shown any more.
 	 */
 	const STATUSES = array( 'not_started', 'in_progress', 'dismissed', 'completed' );
 
 	/**
-	 * Statuses the browser may save: "Start Wizard" and closing the wizard.
+	 * Statuses the browser may save: "Resume Setup" and closing the wizard.
 	 */
 	const CLIENT_STATUSES = array( 'in_progress', 'dismissed' );
 
@@ -417,6 +418,20 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	}
 
 	/**
+	 * After the plugin is activated: a wizard that was closed before opens again on the Legal Pages section.
+	 * Saved rather than passed in the URL, as the terms may have to be accepted first. Completed stays completed.
+	 */
+	public static function reopen() {
+		$state = self::get_state();
+		if ( 'dismissed' !== $state['status'] ) {
+			return;
+		}
+		$state['status']     = 'in_progress';
+		$state['updated_at'] = time();
+		update_option( self::OPTION, $state, false );
+	}
+
+	/**
 	 * The business details as saved in lp_general. The domain defaults to the site address, as on the Settings tab.
 	 *
 	 * @return array Field => value, for each of DETAIL_FIELDS.
@@ -530,16 +545,50 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	}
 
 	/**
-	 * Prints the wizard. Called from the plugin screens' templates, before their navbar, once the terms are accepted.
+	 * The step the wizard is on. A connected site is past Connect.
+	 *
+	 * @param string $current_step The saved step.
+	 * @param bool   $is_connected Whether the WPLP account is connected.
+	 * @return string
+	 */
+	private static function get_current_step( $current_step, $is_connected ) {
+		return $is_connected ? 'policy' : $current_step;
+	}
+
+	/**
+	 * Prints the setup card, which opens the wizard. Called from the plugin screens' templates, once the terms
+	 * are accepted. Needs render() first, for the styles and the script. Not shown once the wizard is completed,
+	 * and hidden until it has been exited once: the script shows it then.
+	 *
+	 * @param mixed $is_connected See render().
+	 */
+	public static function render_card( $is_connected ) {
+		$state = self::get_state();
+		if ( 'completed' === $state['status'] ) {
+			return;
+		}
+		$is_connected = filter_var( $is_connected, FILTER_VALIDATE_BOOLEAN );
+		$current_step = self::get_current_step( $state['current_step'], $is_connected );
+		$is_hidden    = 'not_started' === $state['status'];
+
+		include plugin_dir_path( __FILE__ ) . 'partials/wplp-onboarding-wizard-card.php';
+	}
+
+	/**
+	 * Prints the wizard. Called from the Legal Pages section's template (not on the dashboard), before its navbar,
+	 * once the terms are accepted.
+	 * Once completed it can't be run again, so nothing is printed or loaded.
 	 *
 	 * @param mixed $is_connected WP_Legal_Pages_Settings::is_connected(). The connection is shared with
 	 * Cookie Consent, so connecting there also skips the Connect step here.
 	 */
 	public static function render( $is_connected ) {
+		$state = self::get_state();
+		if ( 'completed' === $state['status'] ) {
+			return;
+		}
 		$is_connected = filter_var( $is_connected, FILTER_VALIDATE_BOOLEAN );
-		$state        = self::get_state();
-		// A policy can only be generated once connected: until then the wizard has only the Connect step.
-		$current_step = $is_connected ? 'policy' : 'connect';
+		$current_step = self::get_current_step( $state['current_step'], $is_connected );
 		$details      = self::get_details();
 		$questions    = self::questions();
 		$answers      = self::get_answers( $questions );
@@ -569,7 +618,12 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			wp_send_json_error( null, 403 );
 		}
 
-		$state   = self::get_state();
+		$state = self::get_state();
+		// A tab still open from before must not bring a completed wizard back.
+		if ( 'completed' === $state['status'] ) {
+			wp_send_json_success( $state );
+		}
+
 		$changed = false;
 		$fields  = array(
 			'status'       => self::CLIENT_STATUSES,
