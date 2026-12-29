@@ -613,14 +613,9 @@ html:has(.wplp-wizard[open]) body {
 	margin-top: 24px;
 }
 
-/* Back (to page 1, or to Connect after a skip) sits on the left. */
+/* Back (to page 1) and Skip for Now sit on the left. */
 .wplp-wizard .wplp-wizard-footer .wplp-wizard-btn-link {
 	margin-inline-end: auto;
-}
-
-/* Back to Connect, then Skip for Now: only the last one pushes the rest to the right. */
-.wplp-wizard .wplp-wizard-footer .wplp-wizard-btn-link:has(+ .wplp-wizard-skip-now:not([hidden])) {
-	margin-inline-end: 0;
 }
 
 .wplp-wizard .wplp-wizard-btn[hidden] {
@@ -630,14 +625,6 @@ html:has(.wplp-wizard[open]) body {
 .wplp-wizard .wplp-wizard-footer .wplp-wizard-skip-now {
 	font-weight: 600;
 	color: var(--wplp-text);
-}
-
-/* Under the site row when the connection was skipped. */
-.wplp-wizard .wplp-wizard-note {
-	margin: 12px 0 0;
-	font-size: 14px;
-	line-height: 20px;
-	color: var(--wplp-muted);
 }
 
 .wplp-wizard .wplp-wizard-page-count {
