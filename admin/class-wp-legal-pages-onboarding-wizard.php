@@ -266,7 +266,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	 * @return string
 	 */
 	private static function clean_label( $value ) {
-		return is_string( $value ) ? trim( preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $value ) ) ) : '';
+		return is_string( $value ) ? trim( (string) preg_replace( '/\s+/u', ' ', wp_strip_all_tags( $value ) ) ) : '';
 	}
 
 	/**
@@ -633,7 +633,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			if ( ! isset( $_POST[ $key ] ) ) {
 				continue;
 			}
-			$value = sanitize_key( wp_unslash( $_POST[ $key ] ) );
+			$value = is_string( $_POST[ $key ] ) ? sanitize_key( wp_unslash( $_POST[ $key ] ) ) : '';
 			if ( ! in_array( $value, $allowed, true ) ) {
 				wp_send_json_error( null, 400 );
 			}
@@ -714,6 +714,10 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			$values[ $key ] = ( isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
 		}
 		$errors = self::validate_details( $values );
+		// Before the questions, which may have to come from the API.
+		if ( $errors ) {
+			wp_send_json_error( array( 'errors' => $errors ), 400 );
+		}
 
 		// Answers, in the shape the legal pages wizard posts them: checkbox id => '1', radio group => value.
 		// Only the known ids and values are read. An unanswered radio group takes its default, when it has one:
@@ -728,8 +732,8 @@ class WP_Legal_Pages_Onboarding_Wizard {
 				}
 				continue;
 			}
-			$name  = $question['name'];
-			$value = ( isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ) ? sanitize_key( wp_unslash( $_POST[ $name ] ) ) : '';
+			$name    = $question['name'];
+			$value   = ( isset( $_POST[ $name ] ) && is_string( $_POST[ $name ] ) ) ? sanitize_key( wp_unslash( $_POST[ $name ] ) ) : '';
 			$default = '';
 			foreach ( $question['choices'] as $choice ) {
 				if ( ! empty( $choice['checked'] ) ) {
@@ -752,7 +756,8 @@ class WP_Legal_Pages_Onboarding_Wizard {
 		$values['email'] = sanitize_email( $values['email'] );
 
 		// One generate at a time, so two requests can't create two pages.
-		if ( ! self::lock() ) {
+		$lock = self::lock();
+		if ( '' === $lock ) {
 			wp_send_json_error( array( 'message' => $messages['busy'] ), 409 );
 		}
 		try {
@@ -760,7 +765,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 		} catch ( Throwable $e ) {
 			$result = new WP_Error( 'save_failed' );
 		} finally {
-			self::unlock();
+			self::unlock( $lock );
 		}
 
 		if ( is_wp_error( $result ) ) {
@@ -783,31 +788,43 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	 * request that died is taken over after a minute only by the request whose UPDATE matches its old value.
 	 * Straight SQL, because get_option()/add_option() read caches that two requests can both find empty.
 	 *
-	 * @return bool Whether this request holds the lock.
+	 * The value is the time, which the takeover reads, and a random part that makes it this request's own.
+	 *
+	 * @return string The lock's value, for unlock(), or '' when another request holds it.
 	 */
 	private static function lock() {
 		global $wpdb;
-		$now = time();
+		$now  = time();
+		$lock = $now . ':' . wp_generate_password( 12, false );
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery -- a lock must not be read from the cache.
-		if ( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK_OPTION, $now ) ) ) {
-			return true;
+		if ( $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$wpdb->options} (option_name, option_value, autoload) VALUES (%s, %s, 'no')", self::LOCK_OPTION, $lock ) ) ) {
+			return $lock;
 		}
 		$held = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", self::LOCK_OPTION ) );
 		if ( null === $held || $now - (int) $held < MINUTE_IN_SECONDS ) {
-			return false;
+			return '';
 		}
-		$taken = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $now, self::LOCK_OPTION, $held ) );
+		$taken = $wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->options} SET option_value = %s WHERE option_name = %s AND option_value = %s", $lock, self::LOCK_OPTION, $held ) );
 		// phpcs:enable
 
-		return 1 === $taken;
+		return 1 === $taken ? $lock : '';
 	}
 
 	/**
-	 * Releases the generate lock.
+	 * Releases the generate lock, unless another request has taken it over since.
+	 *
+	 * @param string $lock The value lock() returned.
 	 */
-	private static function unlock() {
+	private static function unlock( $lock ) {
 		global $wpdb;
-		$wpdb->delete( $wpdb->options, array( 'option_name' => self::LOCK_OPTION ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- see lock().
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- see lock().
+		$wpdb->delete(
+			$wpdb->options,
+			array(
+				'option_name'  => self::LOCK_OPTION,
+				'option_value' => $lock,
+			)
+		);
 		wp_cache_delete( self::LOCK_OPTION, 'options' );
 	}
 
