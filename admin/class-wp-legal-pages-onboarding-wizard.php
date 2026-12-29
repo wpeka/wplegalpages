@@ -978,7 +978,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			return $tree;
 		}
 
-		$response = wp_remote_get( WPLEGAL_API_URL . 'get_standard_privacy_policy', array( 'timeout' => 10 ) ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get -- vip_safe_wp_remote_get() only exists on VIP hosting.
+		$response = wp_remote_get( WPLEGAL_API_URL . 'get_standard_privacy_policy', array( 'timeout' => 10 ) ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get, WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- vip_safe_wp_remote_get() only exists on VIP hosting; the API can take longer than 3 seconds.
 		$body     = ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) ? wp_remote_retrieve_body( $response ) : '';
 		$tree     = '' === $body ? null : self::to_settings_tree( json_decode( $body ) );
 		if ( $tree ) {
@@ -1005,7 +1005,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 		$response = wp_remote_post(
 			WPLEGAL_API_URL . 'get_content',
 			array(
-				'timeout' => 15,
+				'timeout' => 15, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- the API can take longer than 3 seconds to build the policy.
 				'body'    => array(
 					'page'       => self::POLICY,
 					'options'    => $options,
