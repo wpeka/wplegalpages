@@ -109,7 +109,7 @@ $wplp_wizard_site_row   = static function ( $connected ) use ( $wplp_wizard_icon
 		<?php // Step outlet: a later Vue bundle can mount here. ?>
 		<div class="wplp-wizard-outlet">
 
-			<?php // Step 1: Connect. A connected site starts on step 2 and has no way back, so it never needs this. ?>
+			<?php // Step 1: Connect. A connected site starts on step 2 and has no way back, so it never needs this; skipping it closes the wizard. ?>
 			<?php if ( ! $is_connected ) : ?>
 				<section class="wplp-wizard-step" data-step="connect"<?php echo 'connect' === $current_step ? '' : ' hidden'; ?>>
 					<div class="wplp-wizard-card">
@@ -123,119 +123,113 @@ $wplp_wizard_site_row   = static function ( $connected ) use ( $wplp_wizard_icon
 							<span class="wplp-wizard-tile wplp-wizard-tile-wplp"><span class="wplp-wizard-tile-mark"></span></span>
 						</div>
 
-						<h1 class="wplp-wizard-title" tabindex="-1"><?php esc_html_e( 'Connect your account', 'wplegalpages' ); ?></h1>
-						<p class="wplp-wizard-lead"><?php esc_html_e( 'Connect your website to your WPLP account to finish setting up Legal Pages.', 'wplegalpages' ); ?></p>
+						<h1 class="wplp-wizard-title" tabindex="-1"><?php esc_html_e( 'Connect your WPLP account', 'wplegalpages' ); ?></h1>
+						<p class="wplp-wizard-lead"><?php esc_html_e( 'Connect this site to create your legal pages and manage them from one place.', 'wplegalpages' ); ?></p>
 
 						<?php $wplp_wizard_site_row( false ); ?>
 
 						<ul class="wplp-wizard-benefits">
-							<li><span class="wplp-wizard-benefit-check"><?php echo $wplp_wizard_icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span><?php esc_html_e( 'Create policies for GDPR, CCPA, and other privacy laws.', 'wplegalpages' ); ?></li>
-							<li><span class="wplp-wizard-benefit-check"><?php echo $wplp_wizard_icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span><?php esc_html_e( 'Keep your legal pages up to date in one place.', 'wplegalpages' ); ?></li>
-							<li><span class="wplp-wizard-benefit-check"><?php echo $wplp_wizard_icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span><?php esc_html_e( 'Manage all your sites with one login.', 'wplegalpages' ); ?></li>
+							<li><span class="wplp-wizard-benefit-check"><?php echo $wplp_wizard_icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span><?php esc_html_e( 'Create a privacy policy, terms of use, DMCA notice and CCPA page for free.', 'wplegalpages' ); ?></li>
+							<li><span class="wplp-wizard-benefit-check"><?php echo $wplp_wizard_icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span><?php esc_html_e( 'Enter your business details once. WPLP adds them to every page.', 'wplegalpages' ); ?></li>
+							<li><span class="wplp-wizard-benefit-check"><?php echo $wplp_wizard_icon_check; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></span><?php esc_html_e( 'Manage your site from one login. Paid plans cover 3 to 100 sites.', 'wplegalpages' ); ?></li>
 						</ul>
 
 						<div class="wplp-wizard-actions">
 							<?php // .api-connect-to-account-btn: wp-legalpages-admin-revamp.js runs the existing sign-in. ?>
 							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-connect api-connect-to-account-btn"><?php esc_html_e( 'Connect your WPLP account', 'wplegalpages' ); ?></button>
-							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link wplp-wizard-skip"><?php esc_html_e( 'Skip Connection', 'wplegalpages' ); ?></button>
+							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link wplp-wizard-skip"><?php esc_html_e( 'Skip for now', 'wplegalpages' ); ?></button>
 						</div>
 					</div>
 				</section>
 			<?php endif; ?>
 
-			<?php // Step 2: Generate policy. Page 1: business details; page 2: policy questions. Both are saved by Generate. ?>
-			<section class="wplp-wizard-step" data-step="policy"<?php echo 'policy' === $current_step ? '' : ' hidden'; ?>>
-				<div class="wplp-wizard-card wplp-wizard-card-start">
-					<h1 class="wplp-wizard-title" tabindex="-1"><?php esc_html_e( 'Generate Standard Privacy Policy', 'wplegalpages' ); ?></h1>
-					<p class="wplp-wizard-lead"><?php esc_html_e( 'Answer a few questions and WPLP will create a Privacy Policy for you.', 'wplegalpages' ); ?></p>
+			<?php // Step 2: Generate policy, only once connected. Page 1: business details; page 2: policy questions. Both are saved by Generate. ?>
+			<?php if ( $is_connected ) : ?>
+				<section class="wplp-wizard-step" data-step="policy"<?php echo 'policy' === $current_step ? '' : ' hidden'; ?>>
+					<div class="wplp-wizard-card wplp-wizard-card-start">
+						<h1 class="wplp-wizard-title" tabindex="-1"><?php esc_html_e( 'Create your privacy policy', 'wplegalpages' ); ?></h1>
+						<p class="wplp-wizard-lead"><?php esc_html_e( 'Answer a few questions and WPLP will create a Privacy Policy for you.', 'wplegalpages' ); ?></p>
 
-					<?php $wplp_wizard_site_row( $is_connected ); ?>
+						<?php $wplp_wizard_site_row( true ); ?>
 
-					<?php if ( ! $is_connected ) : ?>
-						<?php // Skipped: Back on the form returns to Connect (the wizard resumes on this step, so it's the only way back). ?>
-						<p class="wplp-wizard-note"><?php esc_html_e( 'You can connect any time from the Connect step.', 'wplegalpages' ); ?></p>
-					<?php endif; ?>
+						<hr class="wplp-wizard-divider">
 
-					<hr class="wplp-wizard-divider">
+						<?php // novalidate: the script shows its own messages; the server checks again on Generate. Next saves nothing. ?>
+						<form class="wplp-wizard-page wplp-wizard-details" data-page="1" novalidate>
+							<?php // Hidden (with Next disabled) while the "Couldn't load" screen below shows. ?>
+							<div class="wplp-wizard-details-body">
+								<h2 class="wplp-wizard-subtitle" tabindex="-1"><?php esc_html_e( 'Your business details', 'wplegalpages' ); ?></h2>
+								<p class="wplp-wizard-desc"><?php esc_html_e( 'These details appear in your policy. You only enter them once.', 'wplegalpages' ); ?></p>
 
-					<?php // novalidate: the script shows its own messages; the server checks again on Generate. Next saves nothing. ?>
-					<form class="wplp-wizard-page wplp-wizard-details" data-page="1" novalidate>
-						<?php // Hidden (with Next disabled) while the "Couldn't load" screen below shows. ?>
-						<div class="wplp-wizard-details-body">
-							<h2 class="wplp-wizard-subtitle" tabindex="-1"><?php esc_html_e( 'Recommended Settings', 'wplegalpages' ); ?></h2>
-							<p class="wplp-wizard-desc"><?php esc_html_e( 'WPLP Legal Pages recommends the following settings based on your policy template', 'wplegalpages' ); ?></p>
-
-							<div class="wplp-wizard-fields">
-								<?php foreach ( $wplp_wizard_fields as $wplp_wizard_key => $wplp_wizard_field ) : ?>
-									<?php $wplp_wizard_id = 'wplp-wizard-' . $wplp_wizard_key; ?>
-									<div class="wplp-wizard-field<?php echo empty( $wplp_wizard_field['wide'] ) ? '' : ' is-wide'; ?>">
-										<label class="wplp-wizard-label" for="<?php echo esc_attr( $wplp_wizard_id ); ?>">
-											<?php echo esc_html( $wplp_wizard_field['label'] ); ?>
-											<?php if ( ! empty( $wplp_wizard_field['required'] ) ) : ?>
-												<span class="wplp-wizard-required"><?php esc_html_e( '(required)', 'wplegalpages' ); ?></span>
-											<?php endif; ?>
-										</label>
-										<input class="wplp-wizard-input" id="<?php echo esc_attr( $wplp_wizard_id ); ?>" name="<?php echo esc_attr( $wplp_wizard_key ); ?>" type="<?php echo esc_attr( $wplp_wizard_field['type'] ); ?>" value="<?php echo esc_attr( $details[ $wplp_wizard_key ] ); ?>" maxlength="<?php echo esc_attr( WP_Legal_Pages_Onboarding_Wizard::DETAIL_FIELDS[ $wplp_wizard_key ] ); ?>" autocomplete="<?php echo esc_attr( $wplp_wizard_field['autocomplete'] ); ?>" aria-describedby="<?php echo esc_attr( $wplp_wizard_id ); ?>-error"<?php echo empty( $wplp_wizard_field['required'] ) ? '' : ' required'; ?><?php echo $wplp_wizard_field['attrs'] ?? ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static attributes. ?>>
-										<p class="wplp-wizard-field-error" id="<?php echo esc_attr( $wplp_wizard_id ); ?>-error" hidden></p>
-									</div>
-								<?php endforeach; ?>
+								<div class="wplp-wizard-fields">
+									<?php foreach ( $wplp_wizard_fields as $wplp_wizard_key => $wplp_wizard_field ) : ?>
+										<?php $wplp_wizard_id = 'wplp-wizard-' . $wplp_wizard_key; ?>
+										<div class="wplp-wizard-field<?php echo empty( $wplp_wizard_field['wide'] ) ? '' : ' is-wide'; ?>">
+											<label class="wplp-wizard-label" for="<?php echo esc_attr( $wplp_wizard_id ); ?>">
+												<?php echo esc_html( $wplp_wizard_field['label'] ); ?>
+												<?php if ( ! empty( $wplp_wizard_field['required'] ) ) : ?>
+													<span class="wplp-wizard-required"><?php esc_html_e( '(required)', 'wplegalpages' ); ?></span>
+												<?php endif; ?>
+											</label>
+											<input class="wplp-wizard-input" id="<?php echo esc_attr( $wplp_wizard_id ); ?>" name="<?php echo esc_attr( $wplp_wizard_key ); ?>" type="<?php echo esc_attr( $wplp_wizard_field['type'] ); ?>" value="<?php echo esc_attr( $details[ $wplp_wizard_key ] ); ?>" maxlength="<?php echo esc_attr( WP_Legal_Pages_Onboarding_Wizard::DETAIL_FIELDS[ $wplp_wizard_key ] ); ?>" autocomplete="<?php echo esc_attr( $wplp_wizard_field['autocomplete'] ); ?>" aria-describedby="<?php echo esc_attr( $wplp_wizard_id ); ?>-error"<?php echo empty( $wplp_wizard_field['required'] ) ? '' : ' required'; ?><?php echo $wplp_wizard_field['attrs'] ?? ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static attributes. ?>>
+											<p class="wplp-wizard-field-error" id="<?php echo esc_attr( $wplp_wizard_id ); ?>-error" hidden></p>
+										</div>
+									<?php endforeach; ?>
+								</div>
 							</div>
-						</div>
 
-						<?php // The policy's questions couldn't be had from the API (see the script's loadQuestions()). ?>
-						<div class="wplp-wizard-load-error" hidden>
-							<span class="wplp-wizard-tile wplp-wizard-load-error-icon" aria-hidden="true">
-								<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 2l20 20"/><path d="M5.8 8.1A5 5 0 007 18h10.2M20.8 16.6A4 4 0 0017.5 10h-1.3A7 7 0 009.6 5.4"/></svg>
-							</span>
-							<h2 class="wplp-wizard-load-error-title" tabindex="-1"><?php esc_html_e( 'Couldn’t load the policy questions', 'wplegalpages' ); ?></h2>
-							<p class="wplp-wizard-load-error-text"><?php esc_html_e( 'We weren\'t able to get the questions for this policy from the WPLP server. Please check your connection and try again.', 'wplegalpages' ); ?></p>
-							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-retry">
-								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>
-								<?php esc_html_e( 'Try Again', 'wplegalpages' ); ?>
-							</button>
-							<a class="wplp-wizard-support" href="https://wplegalpages.com/contact-us/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Contact Support', 'wplegalpages' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'wplegalpages' ); ?></span></a>
-						</div>
+							<?php // The policy's questions couldn't be had from the API (see the script's loadQuestions()). ?>
+							<div class="wplp-wizard-load-error" hidden>
+								<span class="wplp-wizard-tile wplp-wizard-load-error-icon" aria-hidden="true">
+									<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M2 2l20 20"/><path d="M5.8 8.1A5 5 0 007 18h10.2M20.8 16.6A4 4 0 0017.5 10h-1.3A7 7 0 009.6 5.4"/></svg>
+								</span>
+								<h2 class="wplp-wizard-load-error-title" tabindex="-1"><?php esc_html_e( 'We couldn’t load the questions', 'wplegalpages' ); ?></h2>
+								<p class="wplp-wizard-load-error-text"><?php esc_html_e( 'We couldn’t reach the WPLP server. Wait a minute and try again. The details you already saved are safe.', 'wplegalpages' ); ?></p>
+								<button type="button" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-retry">
+									<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 11-2.3-5.6"/><path d="M20 4v4.5h-4.5"/></svg>
+									<?php esc_html_e( 'Try Again', 'wplegalpages' ); ?>
+								</button>
+								<a class="wplp-wizard-support" href="https://wplegalpages.com/contact-us/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Contact Support', 'wplegalpages' ); ?><span class="screen-reader-text"> <?php esc_html_e( '(opens in a new tab)', 'wplegalpages' ); ?></span></a>
+							</div>
 
-						<div class="wplp-wizard-footer">
-							<?php if ( ! $is_connected ) : ?>
-								<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link" data-goto="connect"><?php esc_html_e( 'Back', 'wplegalpages' ); ?></button>
-							<?php endif; ?>
-							<?php // Only with the "Couldn't load" screen: closes the wizard, like Exit Setup. ?>
-							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link wplp-wizard-skip-now" hidden><?php esc_html_e( 'Skip for Now', 'wplegalpages' ); ?></button>
-							<span class="wplp-wizard-page-count"><?php esc_html_e( 'Step 1 of 2', 'wplegalpages' ); ?></span>
-							<button type="submit" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-next">
-								<?php esc_html_e( 'Next', 'wplegalpages' ); ?>
-								<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-							</button>
-						</div>
-					</form>
+							<div class="wplp-wizard-footer">
+								<?php // Only with the "Couldn't load" screen: closes the wizard, like Exit Setup. ?>
+								<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link wplp-wizard-skip-now" hidden><?php esc_html_e( 'Skip for Now', 'wplegalpages' ); ?></button>
+								<span class="wplp-wizard-page-count"><?php esc_html_e( 'Step 1 of 2', 'wplegalpages' ); ?></span>
+								<button type="submit" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-next">
+									<?php esc_html_e( 'Next', 'wplegalpages' ); ?>
+									<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+								</button>
+							</div>
+						</form>
 
-					<?php // Page 2: the policy's questions. Generate sends both pages; see WP_Legal_Pages_Onboarding_Wizard::ajax_generate(). ?>
-					<form class="wplp-wizard-page wplp-wizard-sections" data-page="2" novalidate hidden>
-						<h2 class="wplp-wizard-subtitle" tabindex="-1"><?php esc_html_e( 'Data Sections', 'wplegalpages' ); ?></h2>
-						<p class="wplp-wizard-desc"><?php esc_html_e( 'Choose the appropriate sections for your policy template', 'wplegalpages' ); ?></p>
+						<?php // Page 2: the policy's questions. Generate sends both pages; see WP_Legal_Pages_Onboarding_Wizard::ajax_generate(). ?>
+						<form class="wplp-wizard-page wplp-wizard-sections" data-page="2" novalidate hidden>
+							<h2 class="wplp-wizard-subtitle" tabindex="-1"><?php esc_html_e( 'What your site collects', 'wplegalpages' ); ?></h2>
+							<p class="wplp-wizard-desc"><?php esc_html_e( 'Your answers decide what goes in your policy.', 'wplegalpages' ); ?></p>
 
-						<div class="wplp-wizard-alert" role="alert" hidden></div>
+							<div class="wplp-wizard-alert" role="alert" hidden></div>
 
-						<?php // data-questions="pending": none cached yet; the script fetches them when the wizard opens, and page 2 can't be shown until it has. ?>
-						<div class="wplp-wizard-questions"<?php echo $questions_pending ? ' data-questions="pending"' : ''; ?>>
-							<?php if ( ! $questions_pending ) : ?>
-								<?php echo WP_Legal_Pages_Onboarding_Wizard::render_questions( $questions, $answers ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in partials/wplp-onboarding-wizard-questions.php. ?>
-							<?php endif; ?>
-						</div>
+							<?php // data-questions="pending": none cached yet; the script fetches them when the wizard opens, and page 2 can't be shown until it has. ?>
+							<div class="wplp-wizard-questions"<?php echo $questions_pending ? ' data-questions="pending"' : ''; ?>>
+								<?php if ( ! $questions_pending ) : ?>
+									<?php echo WP_Legal_Pages_Onboarding_Wizard::render_questions( $questions, $answers ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in partials/wplp-onboarding-wizard-questions.php. ?>
+								<?php endif; ?>
+							</div>
 
-						<div class="wplp-wizard-footer">
-							<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link wplp-wizard-back"><?php esc_html_e( 'Back', 'wplegalpages' ); ?></button>
-							<span class="wplp-wizard-page-count"><?php esc_html_e( 'Step 2 of 2', 'wplegalpages' ); ?></span>
-							<?php // Saves both pages, creates the page and opens it in the block editor. ?>
-							<button type="submit" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-generate">
-								<?php esc_html_e( 'Generate & Preview', 'wplegalpages' ); ?>
-								<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-							</button>
-						</div>
-					</form>
-				</div>
-			</section>
+							<div class="wplp-wizard-footer">
+								<button type="button" class="wplp-wizard-btn wplp-wizard-btn-link wplp-wizard-back"><?php esc_html_e( 'Back', 'wplegalpages' ); ?></button>
+								<span class="wplp-wizard-page-count"><?php esc_html_e( 'Step 2 of 2', 'wplegalpages' ); ?></span>
+								<?php // Saves both pages, creates the page and opens it in the block editor. ?>
+								<button type="submit" class="wplp-wizard-btn wplp-wizard-btn-primary wplp-wizard-generate">
+									<?php esc_html_e( 'Generate & preview', 'wplegalpages' ); ?>
+									<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+								</button>
+							</div>
+						</form>
+					</div>
+				</section>
+			<?php endif; ?>
 
 		</div>
 	</div>

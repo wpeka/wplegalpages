@@ -145,17 +145,16 @@ jQuery(function ($) {
 	$wizard.on('click', '.wplp-wizard-skip', function () {
 		skipDialog.showModal();
 	});
+	// "Yes, skip connection": a policy can't be generated without a connection, so the wizard closes
+	// (saved as dismissed; "Start Wizard" opens it again).
 	$wizard.on('click', '.wplp-wizard-skip-confirm', function () {
-		goTo('policy');
+		skipDialog.close();
+		wizard.close();
 	});
 	$wizard.on('click', '.wplp-wizard-back', function () {
 		if (!isGenerating()) {
 			showPage(1);
 		}
-	});
-	// Back from the form to Connect, after a skip.
-	$wizard.on('click', '[data-goto]', function () {
-		goTo(this.getAttribute('data-goto'));
 	});
 	// "No", or a click on the dimmed area around the card.
 	$(skipDialog).on('click', function (e) {
