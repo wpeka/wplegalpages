@@ -267,7 +267,8 @@ add_action( 'admin_init', 'wplp_appwplp_secret_key_version_check' );
 
 
 /**
- * It will redirect to the wizard page after plugin activation.
+ * After activation, the first admin page opens the Legal Pages section, with the onboarding wizard unless
+ * it was completed before.
  *
  * @return void
  */
@@ -276,7 +277,11 @@ function activation_redirect_wplegalpages() {
 		return;
 	}
 	delete_option( 'redirect_after_activation_option_lp' );
-	
+
+	if ( class_exists( 'WP_Legal_Pages_Onboarding_Wizard' ) ) {
+		WP_Legal_Pages_Onboarding_Wizard::reopen();
+	}
+
 	if ( isset( $_GET['page'] ) && 'wplp-dashboard' === sanitize_key( wp_unslash( $_GET['page'] ) ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		return;
 	}
