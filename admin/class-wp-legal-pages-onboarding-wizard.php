@@ -469,6 +469,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			'busy'            => __( 'Your policy is already being generated. Wait a moment, then try again.', 'wplegalpages' ),
 			'no_edit'         => __( 'You can\'t edit the existing Privacy Policy page, so it wasn\'t changed.', 'wplegalpages' ),
 			'saved_elsewhere' => __( 'Your policy was saved. Open it from Pages to edit it.', 'wplegalpages' ),
+			'not_connected'   => __( 'Connect your WPLP account to generate a policy.', 'wplegalpages' ),
 			'session_expired' => __( 'Your session has expired. Reload the page and try again.', 'wplegalpages' ),
 		);
 	}
@@ -649,6 +650,18 @@ class WP_Legal_Pages_Onboarding_Wizard {
 	}
 
 	/**
+	 * Whether the site is connected to a WPLP account. Policies can only be generated once it is.
+	 * Reads the setting directly: WP_Legal_Pages_Settings::is_connected() also writes an option each call.
+	 *
+	 * @return bool
+	 */
+	private static function is_connected() {
+		require_once plugin_dir_path( __DIR__ ) . 'includes/settings/class-wp-legal-pages-settings.php';
+
+		return filter_var( WP_Legal_Pages_Settings::get_instance()->get( 'account', 'connected' ), FILTER_VALIDATE_BOOLEAN );
+	}
+
+	/**
 	 * AJAX (wplp_lp_wizard_questions): page 2's questions from the API, as HTML. The browser asks when the
 	 * wizard opens with none cached, so the screen never waits for the API. Fails (503) when the API can't
 	 * be reached: the wizard then shows its "Couldn't load the policy questions" screen. After a failure the
@@ -658,6 +671,9 @@ class WP_Legal_Pages_Onboarding_Wizard {
 		check_ajax_referer( 'wp-legal-pages' );
 		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( null, 403 );
+		}
+		if ( ! self::is_connected() ) {
+			wp_send_json_error( array( 'message' => self::messages()['not_connected'] ), 403 );
 		}
 
 		$tree  = self::get_cached_schema();
@@ -688,6 +704,9 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			wp_send_json_error( null, 403 );
 		}
 		$messages = self::messages();
+		if ( ! self::is_connected() ) {
+			wp_send_json_error( array( 'message' => $messages['not_connected'] ), 403 );
+		}
 
 		// Business details, checked as page 1 checks them.
 		$values = array();
@@ -976,7 +995,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 			return $tree;
 		}
 
-		$response = wp_remote_get( WPLEGAL_API_URL . 'get_standard_privacy_policy', array( 'timeout' => 10 ) ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get, WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- vip_safe_wp_remote_get() only exists on VIP hosting; the timeout is explained above.
+		$response = wp_remote_get( WPLEGAL_API_URL . 'get_standard_privacy_policy', array( 'timeout' => 10 ) ); // phpcs:ignore WordPressVIPMinimum.Functions.RestrictedFunctions.wp_remote_get_wp_remote_get, WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- vip_safe_wp_remote_get() only exists on VIP hosting; the API can take longer than 3 seconds.
 		$body     = ( ! is_wp_error( $response ) && 200 === wp_remote_retrieve_response_code( $response ) ) ? wp_remote_retrieve_body( $response ) : '';
 		$tree     = '' === $body ? null : self::to_settings_tree( json_decode( $body ) );
 		if ( $tree ) {
@@ -1003,7 +1022,7 @@ class WP_Legal_Pages_Onboarding_Wizard {
 		$response = wp_remote_post(
 			WPLEGAL_API_URL . 'get_content',
 			array(
-				'timeout' => 15, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- Runs from the wizard's Generate AJAX request, not a page view.
+				'timeout' => 15, // phpcs:ignore WordPressVIPMinimum.Performance.RemoteRequestTimeout.timeout_timeout -- the API can take longer than 3 seconds to build the policy.
 				'body'    => array(
 					'page'       => self::POLICY,
 					'options'    => $options,

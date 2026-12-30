@@ -32,7 +32,7 @@ $wplp_card_labels = array(
 		</span>
 
 		<div class="wplp-setup-card-body">
-			<h2 id="wplp-setup-card-title" class="wplp-setup-card-title"><?php esc_html_e( 'Your WPLP Legal Pages setup isn’t complete', 'wplegalpages' ); ?></h2>
+			<h2 id="wplp-setup-card-title" class="wplp-setup-card-title"><?php esc_html_e( 'Finish setting up WPLP Legal Pages', 'wplegalpages' ); ?></h2>
 			<p class="wplp-setup-card-text"><?php esc_html_e( 'You left the setup before it was finished. Complete the remaining steps to get WPLP Legal Pages fully set up on your site.', 'wplegalpages' ); ?></p>
 
 			<?php // aria-current is the current step; the CSS marks the steps before it as done, except data-skipped (Connect, without a connection). ?>
