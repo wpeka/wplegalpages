@@ -25,7 +25,7 @@ if ( ! defined( 'WPL_LITE_PLUGIN_BASENAME' ) ) {
 	define( 'WPL_LITE_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 }
 if ( ! defined( 'WPL_LITE_PLUGIN_VERSION' ) ) {
-	define( 'WPL_LITE_PLUGIN_VERSION', '3.8.2' ); // Keep in sync with the Version header.
+	define( 'WPL_LITE_PLUGIN_VERSION', '3.8.7' ); // Keep in sync with the Version header.
 }
 
 if ( ! defined( 'WPLEGAL_API_URL' ) ) {
@@ -42,7 +42,7 @@ if ( ! defined( 'WPLEGAL_APP_URL' ) ) {
 }
  
 if ( ! defined( 'APPWPLP_WPLP_SECRET_KEY_FEATURE_VERSION' ) ) {
-	define( 'APPWPLP_WPLP_SECRET_KEY_FEATURE_VERSION', '3.8.6' );
+	define( 'APPWPLP_WPLP_SECRET_KEY_FEATURE_VERSION', '3.8.7' );
 }
 
 /**
